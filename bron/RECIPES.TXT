@@ -1,0 +1,155 @@
+# ShortShotPro1 recipes for the X-Pro 1 (card v4). Plain text; the camera reads RECEPTEN.BIN, made from this file:
+#   python3 -I py/recept.py maak bron/RECIPES.TXT RECEPTEN.BIN
+# One block per recipe: [Title], at most 20 characters. "keep", or leaving a line out, = stays as the camera is set.
+# These are test settings, not finished looks. Reggie's Portra: settings as in rjcalow's CC patch.
+#   film:  provia velvia astia classic chrome, proneg std, proneg hi, mono mono+r mono+ye mono+g sepia
+#   dr:    auto 100 200 400        wb: auto daylight shade fluorescent1/2/3 incandescent underwater kelvin custom
+#   wb red / wb blue: -9..+9 (needs a wb)      color sharpness highlight shadow noise reduction: -2..+2
+#   iso:   200 250 320 400 500 640 800 1000 1250 1600 2000 2500 3200 4000 5000 6400    kelvin: e.g. 5600
+
+[Camera Default]
+film = provia
+dr = 100
+wb = auto
+color = 0
+sharpness = 0
+highlight = 0
+shadow = 0
+noise reduction = 0
+
+[Classic Chrome]
+film = classic chrome
+dr = 200
+wb = auto
+color = 0
+sharpness = 0
+highlight = 0
+shadow = 0
+noise reduction = -1
+
+[Chrome Street]
+film = classic chrome
+dr = 400
+wb = daylight
+wb red = +1
+wb blue = -3
+color = -1
+sharpness = +1
+highlight = +1
+shadow = +2
+noise reduction = -1
+iso = 1600
+
+[Chrome Evening]
+film = classic chrome
+dr = 200
+wb = kelvin
+kelvin = 5600
+wb red = +3
+wb blue = -5
+color = +1
+sharpness = 0
+highlight = -1
+shadow = 0
+noise reduction = -2
+
+[Summer Soft]
+film = astia
+dr = 200
+wb = daylight
+wb red = +2
+wb blue = -4
+color = -1
+sharpness = 0
+highlight = -1
+shadow = -1
+noise reduction = -2
+
+[Velvia Mountain]
+film = velvia
+dr = 100
+wb = shade
+wb red = -1
+wb blue = +2
+color = +2
+sharpness = +2
+highlight = 0
+shadow = 0
+noise reduction = 0
+iso = 200
+
+[Portrait Neg. Std]
+film = proneg std
+dr = 200
+wb = auto
+wb red = +1
+wb blue = -1
+color = 0
+sharpness = -1
+highlight = -1
+shadow = -1
+noise reduction = -2
+
+[Portrait Neg. Hi]
+film = proneg hi
+dr = 200
+wb = daylight
+color = +1
+sharpness = 0
+highlight = 0
+shadow = +1
+noise reduction = -1
+
+[BW Red Filter]
+film = mono+r
+dr = 200
+wb = auto
+sharpness = +1
+highlight = +2
+shadow = +2
+noise reduction = -2
+
+[BW Yellow Filter]
+film = mono+ye
+dr = 100
+wb = daylight
+sharpness = 0
+highlight = +1
+shadow = -1
+noise reduction = +1
+
+[BW Green Filter]
+film = mono+g
+dr = 100
+wb = fluorescent1
+sharpness = -1
+highlight = -2
+shadow = +1
+noise reduction = +2
+
+[Old Sepia]
+film = sepia
+dr = 100
+wb = incandescent
+wb red = +9
+wb blue = -9
+sharpness = -2
+highlight = -1
+shadow = 0
+noise reduction = 0
+
+[Only Color +2]
+color = +2
+
+[Night Café Blue Hour]
+film = classic chrome
+dr = 100
+wb = incandescent
+wb red = -4
+wb blue = +5
+color = -2
+sharpness = 0
+highlight = +2
+shadow = +1
+noise reduction = -2
+iso = 3200

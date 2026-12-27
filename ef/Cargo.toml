@@ -1,0 +1,26 @@
+[package]
+name = "xp1ef"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+description = "Halation en korrel bij RAW CONVERSION, ketenkaart voor de X-Pro 1 (exrpro, Cortex-R5F, ARM-modus, soft-float)"
+
+[[bin]]
+name = "xp1ef"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+foto = []
+twee = []
+
+[profile.release]
+opt-level = "s"         # ook de rekenkern: gemeten 24,3 in plaats van 24,6 instructies per punt (nacht, alles STRONG), 1,5 KB kleiner op de kaart
+lto = true
+codegen-units = 1
+panic = "abort"
+overflow-checks = false
+debug = false
+
+[workspace]

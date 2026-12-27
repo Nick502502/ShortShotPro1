@@ -1,0 +1,11 @@
+# build/ contains firmware by Fujifilm: never commit or share it
+/build/
+/prebuilt/
+/venv/
+__pycache__/
+target/
+*.DAT
+*.dat
+*.BIN
+*.bin
+XP1BACK/

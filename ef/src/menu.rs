@@ -1,0 +1,152 @@
+//! Bediening: regels op de pagina Extra (Halation en Grain: Off, Weak, Strong; met foto/ ook Effects on photos: Off, On) en onthouden op de kaart.
+//! Het zijn instellingen die 3.82 niet kent (0x192, 0x193 en 0x194): menu, voorvertoning en annuleren lopen gewoon door de firmware,
+//! maar lezen en schrijven beantwoorden wij. Er komt dus niets in het geheugen van de camera.
+use crate::{fw, r32, st};
+use core::ptr::{addr_of, read_volatile, write_volatile};
+pub const HALATION: u32 = 0x192;
+pub const KORREL: u32 = 0x193;
+#[cfg(feature = "foto")]
+pub const FOTO: u32 = 0x194;
+#[cfg(not(feature = "foto"))]
+const A: usize = 2;
+#[cfg(feature = "foto")]
+const A: usize = 3;
+
+#[no_mangle]
+unsafe extern "C" fn ef_lees(instelling: u32) -> u32 {
+    #[cfg(feature = "foto")]
+    if instelling == FOTO { return st!(foto) }
+    if instelling == HALATION { st!(halation) } else { st!(korrel) } }
+/// Een onbekende waarde (ook "standaard", 0x1affffff) wordt OFF.
+#[no_mangle]
+unsafe extern "C" fn ef_zet(instelling: u32, waarde: u32, bank: u32) {
+    if bank != 0 { return }
+    #[cfg(feature = "foto")]
+    if instelling == FOTO { return st!(foto = (waarde == 1) as u32) }
+    let v = if waarde > 2 { 0 } else { waarde };
+    if instelling == HALATION { st!(halation = v) } else { st!(korrel = v) }
+}
+static mut KOPIE1: [u32; A] = [0; A];
+static mut KOPIE2: [u32; A] = [0; A];
+/// De firmware bewaart (0, 2) of herstelt (1, 3) haar instellingen; de onze gaan mee, dus annuleren klopt vanzelf.
+#[no_mangle]
+unsafe extern "C" fn ef_kopie(wat: u32) {
+    let nu = [st!(halation), st!(korrel), #[cfg(feature = "foto")] st!(foto)];
+    let terug = match wat { 0 => { KOPIE1 = nu; return } 2 => { KOPIE2 = nu; return } 1 => KOPIE1, _ => KOPIE2 };
+    st!(halation = terug[0]); st!(korrel = terug[1]);
+    #[cfg(feature = "foto")]
+    st!(foto = terug[2]);
+}
+#[no_mangle]
+unsafe extern "C" fn ef_kaart() { st!(kaart_nieuw = 1); }
+
+/// Is een ander deel van de kaart (recepten, verhoudingen, menustijl) met zijn bestanden bezig?
+unsafe fn anderen() -> bool {
+    use crate::anderen::*; recepten_bezig() || stijl_leest() || verhouding_eerst()
+}
+/// Elke ronde van hoofdtaak 1.
+#[no_mangle]
+unsafe extern "C" fn ef_lus() {
+    let l = st!(loopt);
+    #[cfg(feature = "foto")]
+    {   // STIJL.BIN goedgekeurd (stand 2 of 3 van de starter)? Dan mag het blok foto/ werken. Is er een foto in behandeling, dan blijft de kaart voor de foto's.
+        if st!(blok) == 0 && r32(0x3_f000) == 0x5453_5058 && r32(0x3_f004) & !1 == 2 { st!(blok = read_volatile(addr_of!(crate::FOTO_BLOK))); }
+        if st!(blok) != 0 && r32(r32(st!(blok) as usize + 0xc) as usize | 0x4000_0000) != 0 { return }
+    }
+    if l == 1 || l == 4 || st!(bezig) != 0 || r32(0x9d_16b8) != 0 { return }     // kaart bezig, er wordt gerekend, of er staat een menu open
+    if l == 2 {
+        st!(loopt = 3);
+        if st!(hersteld) == 0 {
+            st!(hersteld = 2);
+            #[cfg(feature = "foto")]
+            if let Some((h, k, f)) = crate::kaart::gelezen() { if st!(halation) | st!(korrel) | st!(foto) == 0 { st!(halation = h); st!(korrel = k); st!(foto = f); st!(hersteld = 1); } }
+            #[cfg(not(feature = "foto"))]
+            if let Some((h, k)) = crate::kaart::gelezen() { if st!(halation) | st!(korrel) == 0 { st!(halation = h); st!(korrel = k); st!(hersteld = 1); } }
+        }
+        return;
+    }
+    if anderen() { return }
+    if st!(kaart_nieuw) != 0 { if crate::kaart::vrij() { st!(kaart_nieuw = 0); crate::kaart::lezen(); } return }
+    if l == 3 && crate::kaart::vrij() { crate::kaart::vastleggen(st!(halation), st!(korrel), st!(ms), st!(rijen), st!(klok)); }
+}
+
+// ---------- tabellen voor het menu (adressen vult onze/effecten.py in de firmware in) ----------
+#[repr(transparent)]
+pub struct P(pub *const u8);
+unsafe impl Sync for P {}
+/// lengte van een tekst; langere rij met het kenmerk foto
+#[cfg(not(feature = "foto"))]
+const T: usize = 12;
+#[cfg(feature = "foto")]
+const T: usize = 20;
+const fn t<const N: usize>(s: &[u8; N]) -> [u8; T] { let mut u = [0u8; T]; let mut i = 0; while i < N && i < T { u[i] = s[i]; i += 1; } u }
+macro_rules! tekst { ($($n:ident = $t:expr, $d:expr;)*) => { $( #[used] #[no_mangle] #[link_section = ".tekst"] pub static $n: [[u8; T]; 2] = [t($t), t($d)]; )* } }
+// elke tekst staat er twee keer: gewoon en voor de dunne stijl (zinskapitalen)
+tekst! {
+    T_OFF = b"OFF\0\0\0\0\0\0\0\0\0", b"Off\0\0\0\0\0\0\0\0\0";
+    T_WEAK = b"WEAK\0\0\0\0\0\0\0\0", b"Weak\0\0\0\0\0\0\0\0";
+    T_STRONG = b"STRONG\0\0\0\0\0\0", b"Strong\0\0\0\0\0\0";
+    T_HALATION = b"HALATION\0\0\0\0", b"Halation\0\0\0\0";
+    T_KORREL = b"GRAIN\0\0\0\0\0\0\0", b"Grain\0\0\0\0\0\0\0";
+}
+#[used]
+#[no_mangle]
+pub static EF_LABELS: [P; 3] = [P(addr_of!(T_OFF) as *const u8), P(addr_of!(T_WEAK) as *const u8), P(addr_of!(T_STRONG) as *const u8)];
+#[used]
+#[no_mangle]
+pub static EF_LIJST: [[u32; 2]; 4] = [[0, 0], [1, 0], [2, 0], [0x7fff_fffe, 0]];
+/// omrekentabel {bewaard, -, waarde}, zoals de firmware ze voor haar eigen instellingen heeft
+#[used]
+#[no_mangle]
+pub static EF_OMREKEN: [[u32; 3]; 4] = [[0, 0x7fff_fffe, 0], [1, 0x7fff_fffe, 1], [2, 0x7fff_fffe, 2], [0xffff, 0xffff, 0xffff]];
+/// menuknopen {1, instelling, 7, 0, ouder, lijst}
+#[used]
+#[no_mangle]
+pub static EF_KNOPEN: [[u32; 6]; A] = [[1, HALATION, 7, 0, 0x77_9754, 0], [1, KORREL, 7, 0, 0x77_9754, 0], #[cfg(feature = "foto")] [1, FOTO, 7, 0, 0x77_9754, 0]];
+
+#[cfg(feature = "foto")]
+mod foto {
+    use super::*;
+    tekst! {
+        T_AAN = b"ON", b"On";
+        T_FOTO = b"EFFECTS ON PHOTOS", b"Effects on photos";
+    }
+    #[used]
+    #[no_mangle]
+    pub static EF_LABELS2: [P; 2] = [P(addr_of!(T_OFF) as *const u8), P(addr_of!(T_AAN) as *const u8)];
+    #[used]
+    #[no_mangle]
+    pub static EF_LIJST2: [[u32; 2]; 3] = [[0, 0], [1, 0], [0x7fff_fffe, 0]];
+}
+
+// ---------- tekenen (zelfde maat en plaats als de receptenpagina, crate/src/scherm.rs) ----------
+extern "C" { static TEKST_BEGIN: u8; static TEKST_EINDE: u8; }
+const FONT: usize = 0x9d_6778;
+const STIJL: usize = 0x12b_9830;
+unsafe fn dun() -> bool { r32(0x3_f000) == 0x5453_5058 && r32(0x3_f004) == 3 && r32(0x36_0014) == 1 && matches!(r32(0x9d_6738), 1 | 9) }
+unsafe fn meet(t: *const u16, n: usize, proc: i32) -> i32 {
+    let f: unsafe extern "C" fn(*const u16, i32, i32, i32, i32, i32, u32, u32, u32, u32, *mut u16, u32) -> i32 = fw(0x148_7c1c);
+    let mut b = 0u16;
+    let m = if f(t, 36 * proc / 100, 36, 0, 0, 0, 0, 0, 0, 0, &mut b, 0) == 0 { 0 } else { b as i32 };
+    let vast = n as i32 * 17; if matches!(r32(FONT), 0 | 4 | 6) && vast > m { vast } else { m }
+}
+unsafe fn teken(p: u32, k: i32, y: i32) {
+    let bron = if dun() { p + T as u32 } else { p } as usize; let mut t = [0u16; T + 1]; let mut n = 0;
+    while n < T { let c = read_volatile((bron + n) as *const u8); if c == 0 { break } if let Some(d) = t.get_mut(n) { *d = c as u16; } n += 1; }
+    if n == 0 { return }
+    let x = if k == -20 { 620 - meet(t.as_ptr(), n, 84) } else { (k - 1) * 20 };       // -20: rechts, als waarde
+    let bewaar: unsafe extern "C" fn() = fw(0x148_72cc); let terug: unsafe extern "C" fn() = fw(0x148_72a8);
+    let zet: unsafe extern "C" fn(usize, i32, u32) = fw(0x148_72f0); let tekst: unsafe extern "C" fn(*const u16, u32, u32, u32) -> i32 = fw(0x148_92f4);
+    bewaar(); zet(0x143_3aa8, x, 0); zet(0x143_3aa4, y, 0);
+    write_volatile((STIJL + 0x16) as *mut u16, 84);
+    tekst(t.as_ptr(), 2, 0xffff, 0xffff);
+    terug();
+}
+/// FUN_0143324c: kolom, bovenrij, onderrij, stand. FUN_01433480 en FUN_01433604: kolom, rij (boven = onder = rij, stand 0).
+#[no_mangle]
+unsafe extern "C" fn ef_teken(tekst: u32, kolom: u32, boven: u32, onder: u32, stand: u32) {
+    let (k, b, o) = (kolom as i8 as i32, boven as i8 as i32, onder as i8 as i32);
+    teken(tekst, k, (b - 1) * 24 + if stand == 2 { ((o - b + 1) * 24 - 48) / 2 } else { 0 });
+}
+#[no_mangle]
+pub unsafe extern "C" fn ef_van_ons(p: u32) -> u32 { (p >= addr_of!(TEKST_BEGIN) as u32 && p < addr_of!(TEKST_EINDE) as u32) as u32 }

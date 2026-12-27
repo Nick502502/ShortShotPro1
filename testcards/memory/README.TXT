@@ -1,0 +1,3 @@
+FUJIMOD memory test card 2 for X-Pro1 firmware 3.82.
+Keep this folder on the card: the camera writes its reports here as MEM001.TXT, MEM002.TXT, ...
+Nothing is written to the camera itself.

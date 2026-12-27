@@ -1,0 +1,6 @@
+{
+  "_uitleg": "Code en gegevens staan samen in SHOTPRO/STIJL.BIN en worden in een keer naar eigen_code.basis gelezen (grote gat 0x350000-0x4f0000 van eigen onderzoek; op de camera nog onbevestigd). Verplaatsen = hier wijzigen en opnieuw bouwen. De bovengrens staat in onze/geheugenkaart.py (STIJL_EINDE).",
+  "eigen_code": {"basis": "0x360000", "maximum": "0x5000"},
+  "data": {"basis": "0x365000"},
+  "opname": {"_uitleg": "met het nieuwe opnamescherm (OPNAME=1): grens van de code en begin van de gegevens", "maximum": "0x6000", "basis": "0x366000"}
+}

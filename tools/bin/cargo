@@ -1,0 +1,3 @@
+#!/bin/bash
+# See tools/prebuilt.py
+exec "${PYTHON:-python3}" -I -B "$(dirname "$(readlink -f "$0")")/../prebuilt.py" "$@"

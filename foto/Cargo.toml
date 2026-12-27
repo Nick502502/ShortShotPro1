@@ -1,0 +1,28 @@
+[package]
+name = "xp1foto"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+description = "Halation en korrel op een gewone foto: blok achter in STIJL.BIN voor de X-Pro 1 (ARM-modus, soft-float)"
+
+[[bin]]
+name = "xp1foto"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+default = ["twee"]
+twee = []
+snelkorrel = []   # lus van Grain in assembler
+recept = []       # Halation en Grain van het gekozen recept gaan voor op de pagina Extra (keuze_voor_foto; onze/foto.py, schakelaar RECEPT_EFFECT)
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+overflow-checks = false
+debug = false
+
+[workspace]

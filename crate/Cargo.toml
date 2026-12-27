@@ -1,0 +1,29 @@
+[package]
+name = "xp1rec"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+description = "Receptencode ketenkaart voor de X-Pro 1 (exrpro, Cortex-R5F, ARM-modus, soft-float)"
+
+[[bin]]
+name = "xp1rec"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+fnknop = []       # Fn opent de receptenlijst (onze/fnknop.py): titelbalk boven de lijst, en de rij onder de cursor toepassen bij het openen
+samen = []        # kaart met verhoudingen (bv/, 0x1b000) en effecten (ef/, 0xd000): wachten tot die klaar zijn met hun bestand
+voorc = ["bewerk"]        # onze lijst in plaats van CUSTOM 1-7: opnamemenu, Q en Q lang
+snelsom = []      # controlegetal per vier bits in plaats van per bit
+bewerk = []       # recepten bewerken op de camera; het blad zelf staat in STIJL.BIN (link-ver.ld), zonder goedgekeurd STIJL.BIN dus geen blad en geen New recipe
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+overflow-checks = false
+debug = false
+
+[workspace]

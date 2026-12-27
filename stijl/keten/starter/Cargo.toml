@@ -1,0 +1,26 @@
+[package]
+name = "xp1start"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+description = "Laadt de menustijl van de SD-kaart (exrpro, Cortex-R5F, ARM-modus, soft-float)"
+
+[[bin]]
+name = "xp1start"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+snelgeheugen = []  # na het goedkeuren van STIJL.BIN de sprongen van patch/dunne-ui/snelgeheugen.s laten zetten (SNEL_GEHEUGEN)
+snelsom = []       # controlegetal met een tabel van 256
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+overflow-checks = false
+debug = false
+
+[workspace]

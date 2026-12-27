@@ -1,0 +1,83 @@
+{
+ "about": "Our own additions to the card engine in your checkout of rjcalow's project: [token position in the original file, tokens replaced, our text]. Applied by tools/prepare.py. The original lines are not included.",
+ "files": {
+  "re/classic_chrome/engine/card.py": {
+   "original": "5c86eda8c5ca4f071307cc8ca179972dd2c5d92d143d0e1426e7dd494a52390f",
+   "result": "5d5a695ae759b0c28622a90aac2893a24195c5ff477293e9e528101e359db866",
+   "edits": [
+    [
+     1273,
+     0,
+     "    keur = False          # True: eerst elk oud woord van blob1 nakijken; klopt er een niet (andere firmware dan 3.82 in de camera), dan niets wijzigen en gewoon opstarten\n    pak = None            # inpakker voor de lader (bytes -> deflate zonder kop); None = zlib, stand 9, zoals het project van rjcalow\n"
+    ],
+    [
+     2344,
+     0,
+     "0x80 if self.keur else "
+    ],
+    [
+     4090,
+     0,
+     "        keur = f'''\n    {imm('r4', STAGE_TAB)}\nk_loop:\n    ldr r0, [r4], #4\n    cmp r0, #0\n    beq k_goed\n    ldr r1, [r4], #8\n    ldr r5, [r0]\n    cmp r5, r1\n    beq k_loop\n    b s_done\nk_goed:''' if self.keur else ''\n"
+    ],
+    [
+     4125,
+     0,
+     "{keur}"
+    ],
+    [
+     4296,
+     0,
+     "(0x80 if self.keur else "
+    ],
+    [
+     4297,
+     0,
+     ")"
+    ]
+   ]
+  },
+  "re/classic_chrome/engine/firmware.py": {
+   "original": "716a32899e5aa48b9c9b3bb95bd59a92c9f6474cb940224fe5fbb802b116ef59",
+   "result": "3264e8cb692a2ae8bd8669b7ab9a5a60c8fa6171a09df4409381689217b8dfb0",
+   "edits": [
+    [
+     609,
+     0,
+     "OM = bytes(x ^ 0xff for x in range(256))                            # alle bits omgekeerd, in een keer (translate) in plaats van per byte\n\n\n"
+    ],
+    [
+     740,
+     1,
+     "raw.translate"
+    ],
+    [
+     742,
+     13,
+     "OM"
+    ],
+    [
+     1287,
+     14,
+     ""
+    ],
+    [
+     1317,
+     0,
+     ".translate(OM"
+    ]
+   ]
+  },
+  "re/classic_chrome/engine/sdcard.py": {
+   "original": "b9302c1d20e58ebf76d7218754303b8c6d821afb9f9a2280377d183f8b862949",
+   "result": "c8d7b3418021679d89e6047206fe9e77af9382d996e9752b61fb5a5452c80a7f",
+   "edits": [
+    [
+     719,
+     0,
+     "card.pak(loader) if card.pak else "
+    ]
+   ]
+  }
+ }
+}

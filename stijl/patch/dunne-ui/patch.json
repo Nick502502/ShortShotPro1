@@ -1,0 +1,29 @@
+{
+ "naam": "dunne-ui",
+ "omschrijving": "Dunne menustijl: eigen font, iconen, kleuren en weergave van teksten; taalbank en taalslots blijven ongemoeid; bij elke afwijking blijft alles stock",
+ "data": "data.bin",
+ "hooks": [
+  {"adres": "0x148c504", "oud": "0xe0833083", "functie": "hook_icoon"},
+  {"adres": "0x148c574", "oud": "0xe0833083", "functie": "hook_icoon"},
+  {"adres": "0x148c5e0", "oud": "0xe0833083", "functie": "hook_icoon"},
+  {"adres": "0x148c650", "oud": "0xe0833083", "functie": "hook_icoon"},
+  {"adres": "0x8a4ac4", "oud": "0xe92d48f0", "functie": "hook_beeld"},
+  {"adres": "0x148c670", "oud": "0xe3053a2c", "functie": "hook_taal"},
+  {"adres": "0x148cb80", "oud": "0xe285707c", "functie": "hook_font"},
+  {"adres": "0x970cdc", "oud": "0xe1a08000", "functie": "hook_icoonfont"},
+  {"adres": "0x145b270", "oud": "0xe92d4870", "functie": "hook_kleur"},
+  {"adres": "0x14327ec", "oud": "0xe92d4df0", "functie": "hook_vak"},
+  {"adres": "0x148cbdc", "oud": "0xe92d4830", "functie": "hook_tekst"},
+  {"adres": "0x148ccc8", "oud": "0xe92d49f0", "functie": "hook_tekst"},
+  {"adres": "0x14333f0", "oud": "0xe92d4800", "functie": "hook_cijfer"},
+  {"adres": "0x14328fc", "oud": "0xe92d48f0", "functie": "hook_bulb"},
+  {"adres": "0x1432cac", "oud": "0xe92d4ff0", "functie": "hook_teller"},
+  {"adres": "0x1451bf4", "oud": "0xe92d4ff0", "functie": "hook_onderdeel"},
+  {"adres": "0x145d934", "oud": "0xe34f2f00", "functie": "hook_strook"},
+  {"adres": "0x14604c4", "oud": "0xe34f2f00", "functie": "hook_pijl"},
+  {"adres": "0x14604e0", "oud": "0xe34f2f00", "functie": "hook_pijl"},
+  {"adres": "0x145f660", "oud": "0xe3500000", "functie": "hook_provia", "k3": true},
+  {"adres": "0x145fbac", "oud": "0xe3520009", "functie": "hook_awb", "k3": true},
+  {"adres": "0x1457e94", "oud": "0xe92d4ff0", "functie": "hook_hist", "k3": true, "snel": "SNEL_HIST", "stub": "stub_hist.s"}
+ ]
+}
