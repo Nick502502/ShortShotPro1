@@ -125,10 +125,14 @@ static NIB: [u32; 16] = [0, 0x1db71064, 0x3b6e20c8, 0x26d930ac, 0x76dc4190, 0x6b
     }
     !c
 }
+/// Heeft de camera haar lettertype al geladen (handvat van de fontengine, dat FUN_0148d258 ook nakijkt)? Zet je de stijl eerder aan, dan mislukt het wisselen van font en kent de camera
+/// haar taal nog niet. Met een snelle kaart kan het bestand er voor het eerste scherm zijn; dan wachten we op het volgende. FONT_WACHT=0 = zoals V4.4.
+#[cfg(feature = "fontwacht")] unsafe fn font_klaar() -> bool { read_volatile(0x136_dce0 as *const u32) != 0 }
+#[cfg(not(feature = "fontwacht"))] #[inline(always)] unsafe fn font_klaar() -> bool { true }
 /// In plaats van de aanroep van FUN_014267d8 (schermtaak verwerkt een gebeurtenis). 0x10xx = teken hoofdscherm xx.
 #[no_mangle]
 unsafe extern "C" fn gebeurtenis() {
-    if st!(stand) == KLAAR {
+    if st!(stand) == KLAAR && font_klaar() {
         let i = read_volatile(0x12af06a as *const u8) as usize & 1;
         if read_volatile((0x12aef50 + 12 * i) as *const u16) & 0x3c00 == 0x1000 {
             let ok = fw!(st!(aan) as usize, unsafe extern "C" fn(*mut u32) -> u32)(addr_of_mut!(VEC) as *mut u32);

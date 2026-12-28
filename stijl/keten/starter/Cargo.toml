@@ -13,6 +13,7 @@ bench = false
 
 [features]
 snelgeheugen = []  # na het goedkeuren van STIJL.BIN de sprongen van patch/dunne-ui/snelgeheugen.s laten zetten (SNEL_GEHEUGEN)
+fontwacht = []     # de stijl pas aanzetten als de camera haar lettertype heeft
 snelsom = []       # controlegetal met een tabel van 256
 
 [profile.release]

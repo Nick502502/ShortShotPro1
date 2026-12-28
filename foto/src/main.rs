@@ -9,6 +9,8 @@ use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
 mod kern;
 mod kern1;
 mod toets;
+#[cfg(feature = "peak")] mod peak;
+#[cfg(feature = "peak")] core::arch::global_asm!(include_str!("peak.s"), options(raw));
 core::arch::global_asm!(include_str!("hooks.s"), options(raw));
 #[cfg(feature = "snelkorrel")] core::arch::global_asm!(include_str!("../../ef/src/korrel.s"), options(raw));
 extern "C" { fn kopie8(naar: *mut u32, van: *const u32, n: usize); }
@@ -23,11 +25,15 @@ pub unsafe fn dsb() { core::arch::asm!("dsb", options(nostack)); }
 /// Tabel voor het vaste deel. De plaatsen liggen vast (ef/src/main.rs en onze/foto.py gebruiken ze).
 #[repr(C, align(64))]
 pub struct Kop { magic: [u8; 4], versie: u32, kernen: u32, samen: *mut Samen, begin: unsafe extern "C" fn(usize, u32) -> u32, reken: unsafe extern "C" fn(usize, u32) -> u32,
-    toets: unsafe extern "C" fn(u32, u32) -> u32, oog: unsafe extern "C" fn(u32, u32) -> u32, bestand: *mut Bestand, keuze: u32, _vrij: [u32; 6] }
+    toets: unsafe extern "C" fn(u32, u32) -> u32, oog: unsafe extern "C" fn(u32, u32) -> u32, bestand: *mut Bestand, keuze: u32,
+    #[cfg(feature = "peak")] pk_toon: unsafe extern "C" fn(u32, u32) -> u32, #[cfg(feature = "peak")] pk_na: unsafe extern "C" fn(u32, u32) -> u32, #[cfg(feature = "peak")] pk: *mut peak::Pk, #[cfg(feature = "peak")] pk_begin: unsafe extern "C" fn(),          // +28 +2c +30 +34:
+    _vrij: [u32; VRIJ] }
+#[cfg(not(feature = "peak"))] const VRIJ: usize = 6;
+#[cfg(feature = "peak")] const VRIJ: usize = 2;
 unsafe impl Sync for Kop {}
 #[no_mangle]
 #[link_section = ".mod_kop"]
-pub static KOP: Kop = Kop { magic: *b"XP3F", versie: 1, kernen: 1, samen: addr_of_mut!(SAMEN), begin, reken, toets: toets::toets, oog: toets::oog, bestand: addr_of_mut!(BESTAND), keuze: 0, _vrij: [0; 6] };          // keuze (+0x24): adres van KEUZE in de receptencode, vult onze/foto.py in
+pub static KOP: Kop = Kop { magic: *b"XP3F", versie: 1, kernen: 1, samen: addr_of_mut!(SAMEN), begin, reken, toets: toets::toets, oog: toets::oog, bestand: addr_of_mut!(BESTAND), keuze: 0, #[cfg(feature = "peak")] pk_toon: peak::toon, #[cfg(feature = "peak")] pk_na: peak::na, #[cfg(feature = "peak")] pk: peak::plaats(), #[cfg(feature = "peak")] pk_begin: peak::begin, _vrij: [0; VRIJ] };          // keuze (+0x24): adres van KEUZE in de receptencode, vult onze/foto.py in
 
 #[repr(C, align(64))]
 pub struct Samen {
@@ -78,6 +84,7 @@ const VAST: usize = 0xd000;
 const V_HALATION: usize = VAST + 0x08; const V_KORREL: usize = VAST + 0x0c; const V_MS: usize = VAST + 0x28; const V_RIJEN: usize = VAST + 0x2c;
 const V_KEREN: usize = VAST + 0x24; const V_GEWEIGERD: usize = VAST + 0x30;
 const V_KLOK: usize = VAST + 0x34; const V_BEZIG: usize = VAST + 0x38; const V_GESTOPT: usize = VAST + 0x3c; const V_FOTO: usize = VAST + 0x40;
+#[cfg(feature = "peak")] const V_WIT: usize = VAST + 0x48;
 
 /// Welke Halation en Grain krijgt de foto die NU afgedrukt wordt? Codes van de rekenkern: 0 uit, 1 zwak, 2 sterk.
 /// De keuze op de pagina Extra; vraagt het gekozen recept zelf iets, dan gaat het recept voor. In het recept:

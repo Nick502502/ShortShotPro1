@@ -2,9 +2,11 @@
 
 | Part | Origin | In this repository? |
 |---|---|---|
-| Camera code (`crate/`, `bv/`, `ef/`, `foto/`, `gedeeld/`, `stijl/patch`, `stijl/crate`, `stijl/keten`, `testcards/*/crate`), and the scripts in `stijl/`, `py/`, `testcards/` and `tools/` | written for this project | yes |
+| Camera code (`crate/`, `bv/`, `ef/`, `foto/`, `formaat/`, `gedeeld/`, `stijl/patch`, `stijl/crate`, `stijl/keten`, `testcards/*/crate`), and the scripts in `stijl/`, `py/`, `testcards/` and `tools/` | written for this project | yes |
 | Icons and other drawings (`stijl/iconen`, `stijl/hud`, `bv/xpan.gvff`) | drawn for this project. From Fujifilm's originals only the size of the box and the position in it were measured | yes |
 | Letters (`stijl/letters/outline_*.json`, and letters inside the drawings) | Lato Light and Lato Regular 2.015 by Lukasz Dziedzic, converted | yes, under the SIL Open Font License |
+| Color values of Classic Neg., Nostalgic Neg., Eterna, Bleach Bypass and Reala Ace (`crate/src/filmdata.rs`) | calculated for this project from color patches in [bastibe/Darktable-Film-Simulation-Panel](https://github.com/bastibe/Darktable-Film-Simulation-Panel), commit d6effd5; its README places the code in the public domain. No file of it is included | only our own results |
+| Tone curve of Acros (same file) | brightness relation measured for this project in a published comparison picture by Fujifilm; the picture is not included | only our own results |
 | `onze/`, `testcards/*/build.py` | written for this project, but as an extension of the classes in rjcalow's project; do nothing without it | yes |
 | `onze/engine_edits.json` | our own additions to three files of rjcalow's project: only the text we added and where it goes, none of the original lines | yes |
 | Start-up from SD (stub, chain, power-on fix), hook mechanism, menu page mechanism, Classic Chrome values and texts, EXIF labels, RAW CONVERSION entry, USB read operation. Test cards 1 and 2 are entirely that project's own cards | [rjcalow/Fujifilm-xpro1-CC-patch](https://github.com/rjcalow/Fujifilm-xpro1-CC-patch), commit db4dec1 | **no**, read from your own checkout |

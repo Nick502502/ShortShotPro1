@@ -39,6 +39,18 @@ HMAAT={0x702:'Auto',0x706:'L',0x70a:'M',0x712:'RAW',0x714:'S'}
 CIJFER,CBASIS=38,66
 # Eigen nummers: beelden 0x694-0x6b1 zijn hele sluitertijden (125, 13, 500, ...) die 3.82 nergens meer noemt (ze zet losse cijfers); proef/vrijnummers.py kijkt dat na
 TELLER=[0x6a0,0x6a1,0x6a2,0x6a3,0x6a5,0x6a6,0x6a7,0x6a9,0x6aa,0x6ab]; TELLERPX=24; TABS=[0x6ac,0x6ad,0x6ae,0x6af]; VRIJ={*TELLER,*TABS}
+# Extra filmsimulaties (onze/films.py, crate/src/film.rs HUD en QB): nummers die 3.82 nergens noemt (proef/vrijnummers.py). FILMX = opnamescherm, FILMQ = vak in Q, FILMK = opnamescherm van K3
+if __import__('os').environ.get('FILMS_EXTRA','1')!='0':
+    FILMX={0x718:'Cl.Neg',0x7a6:'Nostal',0x7ab:'Eterna',0x7bf:'Bleach',0x7c4:'Reala',0x7c9:'Acros',0x4f5:'A+Ye',0x658:'A+R',0x6d7:'A+G'}
+    FILMQ={0x7eb:'Cl.Neg',0x5f3:'Nostal',0x7cd:'Eterna',0x7d7:'Bleach',0x49b:'Reala',0x49f:'Acros',0x467:'A+Ye',0x46b:'A+R',0x47b:'A+G'}
+    FILMK=['CLASSIC NEG.','NOSTALGIC NEG.','ETERNA','BLEACH BYPASS','REALA ACE','ACROS','ACROS+YE','ACROS+R','ACROS+G']
+    def heel(s,px,gew='L',sp=0,tol=.16):
+        """letters elk op een heel punt: dan is elke letter maar een keer een vorm. Er past nog 6 KB aan vormen bij (grens 256 KB, r16 * 4 in code.rs)"""
+        V=[]; x=0
+        for c in s: v,b=tekst(c,px,gew,tol=tol); V+=schuif(v,x,0); x+=round(b+sp)
+        return V,x-sp
+    HFILM.update(FILMX); QFILM.update(FILMQ); VRIJ|={*FILMX,*FILMQ}
+else: FILMX,FILMQ,FILMK={},{},[]
 TELLERSTAP=round(tekst('0',TELLERPX)[1])
 # Weergavestand STANDARD (en de elektronische zoeker in STANDARD). De firmware gebruikt daar dezelfde beelden als in CUSTOM, dus de haken zetten er per tekenmoment
 # eigen nummers voor in de plaats. (beeld van de firmware, eigen nummer): eerst de 14 cijfertekens (volgorde van STAP, dan F). Eigen nummers: hele sluitertijden die 3.82
@@ -85,6 +97,7 @@ def opname(K):
     for i in range(11): v,b=klein(KMAAT[i]); K[nr('MAAT',i)]=mk(102,48,(schuif(v,100-b,B),None))
     for i,t in enumerate(KFILM):
         if t: K[nr('FILM',i)]=mk(160,48,(schuif(klein(t,tol=.2)[0],R1,B),None))
+    for n,t in zip(FILMX,FILMK): K[n|KN]=mk(160,48,(schuif(heel(t,KPX,'R',1,.2)[0],R1,B),None))
     for i,t in enumerate(KWB): v,b=klein(t); K[nr('WB',i)]=mk(120,48,(schuif(v,(120-b)/2,B),None))
     for n,t in ((0x4a2,'DR100'),(0x4a3,'DR200'),(0x4a4,'DR400')): K[n|KN]=mk(60,48,(schuif(klein(t)[0],R1,B),None))
     for i,n in enumerate(TELLER): K[n|KN]=mk(20,36,(schuif(klein(str(i))[0],R1,27),None))
@@ -155,7 +168,7 @@ def kunst():
     for n in range(0x1a3,0x1af): K[n]=q
     for n,s in QISO.items(): v,b=tekst(s,25.9,mx=74); K[n]=mono(80,48,midden((v,b),80,33))
     for n,s in QISOA.items(): K[n]=mono(80,48,midden(tweeregels('Auto',s,12,22),80,38))
-    for n,s in QFILM.items(): K[n]=mono(80,48,midden(tekst(s,22,mx=76),80,32))
+    for n,s in QFILM.items(): K[n]=mono(80,48,midden(heel(s,17.5) if n in FILMQ else tekst(s,22,mx=76),80,punten.QLIJN if n in FILMQ else 32))          # de extra films met de letters van het opnamescherm: er past nog 6 KB aan vormen (grens 256 KB)
     for n,s in QMAAT.items(): b=60 if n==0x79c else 80; K[n]=mono(b,48,midden(tekst(s,23,mx=b-4),b,32))
     for n,r in QLAB.items():
         V=[]
@@ -172,7 +185,7 @@ def kunst():
     for n,s in ISOA.items(): t=tweeregels('Auto',s,12,23,mx=57); K[n]=mono(60,48,schuif(t[0],58-t[1],39))
     for n,s in ISOB.items(): t=tweeregels('ISO Auto',s,12,23,mx=76); K[n]=mono(80,48,schuif(t[0],78-t[1],39))
     for n,s in {0x31c:'DR 100',0x31d:'DR 1600',0x31e:'DR 200',0x31f:'DR 400',0x320:'DR 800'}.items(): v,b=tekst(s,20,mx=74); K[n]=mono(80,48,schuif(v,77-b,31),rand=True)
-    for n,s in HFILM.items(): K[n]=mono(60,48,midden(tekst(s,17.5,mx=57),60,punten.FILMLIJN),rand=True)
+    for n,s in HFILM.items(): K[n]=mono(60,48,midden(heel(s,17.5) if n in FILMX else tekst(s,17.5,mx=57),60,punten.FILMLIJN),rand=True)
     for n,s in {0x255:'1:1',0x256:'16:9',0x25a:'3:2',0x25c:'4:3'}.items(): K[n]=mono(60,48,midden(tekst(s,20,mx=56),60,31),rand=True)          # beeldverhouding bij weergave
     K[0x5f2]=mono(20,48,midden(tekst('x',20),20,31),rand=True)          # maalteken in de afmetingen van een panorama
     for n,s in HMAAT.items(): K[n]=mono(60,48,midden(tekst(s,26,mx=56),60,33),rand=True)

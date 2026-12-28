@@ -15,6 +15,7 @@ bench = false
 default = ["twee"]
 twee = []
 snelkorrel = []   # lus van Grain in assembler
+peak = []         # rode peaking in het livebeeld (src/peak.rs; schakelaar PEAK_ROOD)
 recept = []       # Halation en Grain van het gekozen recept gaan voor op de pagina Extra (keuze_voor_foto; onze/foto.py, schakelaar RECEPT_EFFECT)
 
 [profile.release]

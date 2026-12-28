@@ -1,13 +1,13 @@
 //! Bediening: IMAGE SIZE in het opnamemenu en het Q-menu, livevenster, annuleren en onthouden.
 use crate::{maten_l, r32, st, w32};
 use core::ptr::addr_of;
-const LIVE: usize = 0x9c_b2fc;       // instellingen zoals ze net gekozen zijn
-const VAST: usize = 0x9c_9ec4;       // vastgelegde stand: hieruit werken scherm en opname
-const MODE: usize = 0x04; const MAAT: usize = 0xf8; const VERH: usize = 0x108;
+pub const LIVE: usize = 0x9c_b2fc;       // instellingen zoals ze net gekozen zijn
+pub const VAST: usize = 0x9c_9ec4;       // vastgelegde stand: hieruit werken scherm en opname
+pub const MODE: usize = 0x04; const MAAT: usize = 0xf8; const VERH: usize = 0x108;
 const EERSTE: u32 = 9;               // onze regels in de lijst: 9 = L 4:3, 10 = L XPan
 /// Geldt onze stand voor deze instellingen? Enkel bij maat L met de basisverhouding, niet bij film (0x29), panorama (0x1d) en alleen RAW
 /// (daar zet de firmware zelf 3:2: het bestand is altijd het hele beeld).
-unsafe fn geldt(b: usize) -> u32 {
+pub unsafe fn geldt(b: usize) -> u32 {
     let s = st!(stand);
     if s != 0 && r32(b + MAAT) == 0 && r32(b + VERH) == s && r32(b + 0x10c) != 1 && !matches!(r32(b + MODE), 0x29 | 0x1d) { s } else { 0 }
 }
@@ -34,12 +34,21 @@ unsafe extern "C" fn menu_maat() -> u64 {
 
 // ---------- livebeeld ----------
 /// Is de bouw met een beeldvullend 4:3-livebeeld (STAND.vol) en staat het livebeeld nu ook echt op 720x480 (0x13f4100 = hoogte, breedte)?
-unsafe fn vol() -> bool { st!(vol) != 0 && r32(0x13f_4100) == 480 && r32(0x13f_4104) == 720 }
+#[cfg(not(feature = "preview"))]
+pub unsafe fn vol() -> bool { st!(vol) != 0 && r32(0x13f_4100) == 480 && r32(0x13f_4104) == 720 }
+#[cfg(not(feature = "preview"))]
+#[inline(always)]
+pub unsafe fn groot() -> bool { geldt(LIVE) == 1 }
+#[cfg(feature = "preview")]          // altijd een 4:3-preview: ook bij de andere verhoudingen
+pub unsafe fn groot() -> bool { geldt(LIVE) == 1 || crate::preview::aan(LIVE) }
+/// Met de preview strenger: ga je van het scherm recht naar de optische zoeker (+0x1b0 = 2), dan blijft de oude maat staan, maar er is geen livebeeld meer.
+#[cfg(feature = "preview")]
+pub unsafe fn vol() -> bool { st!(vol) != 0 && r32(0x13f_4100) == 480 && r32(0x13f_4104) == 720 && r32(VAST + 0x1b0) != 2 }
 /// Na FUN_011d07f4(?, {hoogte, breedte}): maat waarop de sensorstraat het livebeeld schaalt. Scherm = 640x426; bij 4:3 vragen we 720x480, zodat 640x480 het
 /// scherm vult. Kijkt naar de net gekozen instellingen: de vastgelegde volgen pas nadat de firmware het livebeeld al heeft omgezet. Zoeker (800x533), HDMI en film blijven zoals ze zijn. 720x480 past ruim in de buffers (960.000 bytes per beeld).
 #[no_mangle]
 unsafe extern "C" fn livemaat(m: usize) {
-    if st!(vol) != 0 && r32(m) == 0x1aa && r32(m + 4) == 0x280 && r32(0x13f_41ac) != 1 && geldt(LIVE) == 1 { w32(m, 480); w32(m + 4, 720); }
+    if st!(vol) != 0 && r32(m) == 0x1aa && r32(m + 4) == 0x280 && r32(0x13f_41ac) != 1 && groot() { w32(m, 480); w32(m + 4, 720); }
 }
 /// Tabel met livevensters {x, y, breedte, hoogte, zwart boven, onder, links, rechts, 0}: rij 1/2 = scherm 16:9 en 3:2, 6/7 = zoeker.
 #[no_mangle]
@@ -59,8 +68,8 @@ unsafe extern "C" fn laag(p: usize) {
 }
 /// Hulplijnen (FRAMING GUIDELINE). FUN_01460984 kopieert vijf tabellen naar haar stapel (onder fp), rij = verhouding (1 = 3:2, 2 = 16:9), per lijn {x, y, breedte, hoogte} voor scherm
 /// en elektronische zoeker, dan voor de optische zoeker. Stock gebruikt voor 16:9 de lijnen van 3:2; bij 4:3 en XPan zetten wij ze waar de foto ligt. Optische zoeker blijft stock.
-#[no_mangle]
-unsafe extern "C" fn raster(fp: usize) {
+#[cfg_attr(not(feature = "preview"), no_mangle)]          // met preview.rs is haar raster de ingang; die roept eerst deze op
+pub unsafe extern "C" fn raster(fp: usize) {
     let s = geldt(VAST); if s == 0 || r32(r32(0x9d_5978) as usize + 0x3470) != 3 { return }       // 3 = opnamescherm
     let (x, y, w, h, d, e) = if s == 2 { (0, 95, 640, 236, 59, 118) } else if vol() { (0, 0, 640, 480, 121, 182) } else { (36, 0, 568, 427, 121, 160) };      // vlak van de foto, afstand bij 24 vakken en bij HD
     let zet = |t: usize, rij: usize, k: usize, a: i32, b: i32, c: i32, f: i32| { let p = fp - t + (s as usize * rij + 2 * k) * 8; w32(p, a as u32 | (b as u32) << 16); w32(p + 4, c as u32 | (f as u32) << 16); };
@@ -83,6 +92,7 @@ unsafe extern "C" fn af_midden(x: *mut i16, y: *mut i16) {
     let (cx, cy) = (*x as i32 + 10 - 320, *y as i32 + 10);
     *x = (320 + cx * 480 / 426 - 10) as i16; *y = (cy * 480 / 426 - 10) as i16;
 }
+#[cfg(not(feature = "preview"))]          // anders in preview.rs
 #[no_mangle]
 unsafe extern "C" fn af_maat() -> u32 { vol() as u32 }
 
@@ -121,6 +131,8 @@ unsafe fn anderen() -> bool {
 #[no_mangle]
 unsafe extern "C" fn hoofdlus() {
     beeld();
+    #[cfg(feature = "preview")]
+    crate::preview::bijhouden();
     let l = st!(loopt);
     if l == 1 || l == 4 || r32(0x9d_16b8) != 0 { return }                        // kaart bezig, of er staat een menu open
     if l == 2 {

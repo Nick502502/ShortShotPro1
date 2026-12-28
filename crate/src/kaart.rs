@@ -95,7 +95,10 @@ pub unsafe fn vastleggen() {
     let d = addr_of_mut!(LAATBUF) as usize | ONG;
     crate::momentopname(d);
     if crate::gelijk(d, addr_of!(OPKAART) as usize, LAATSTE_N) { return; }
-    if b(d + 5) == 0 && b(addr_of!(OPKAART) as usize + 5) == 0 { return; }
+    #[cfg(feature = "ruisuit")] let ruis = b(d + 54) | b(addr_of!(OPKAART) as usize + 54) != 0;
+    #[cfg(not(feature = "ruisuit"))] let ruis = false;
+    #[cfg(feature = "films")] let ruis = ruis || { let mut i = 55; let mut x = 0; while i < 60 { x |= b(d + i) | b(addr_of!(OPKAART) as usize + i); i += 1; } x != 0 };
+    if b(d + 5) == 0 && b(addr_of!(OPKAART) as usize + 5) == 0 && !ruis { return; }
     st!(bezig = 1); st!(schrijffout = 0);
     openen(uit_open, addr_of_mut!(PAD2) as *mut u8, 1);
 }
@@ -111,7 +114,8 @@ unsafe extern "C" fn uit_dicht(fout: u32, _x: u32) {
     if fout != 0 && st!(schrijffout) == 0 { st!(schrijffout = fout); }
     if st!(schrijffout) == 0 { kopie(addr_of_mut!(OPKAART) as usize, addr_of!(LAATBUF) as usize | ONG, LAATSTE_N); st!(geschreven = st!(geschreven).wrapping_add(1)); }
     st!(bezig = 0);
-    if st!(controleer) != 0 { wek(); }                          // intussen iets anders gekozen: meteen opnieuw nakijken
+    #[cfg(feature = "macroknop")] wek();          // de keuze van de MACRO-toets kan nog wachten (knop.rs)
+    #[cfg(not(feature = "macroknop"))] if st!(controleer) != 0 { wek(); }                          // intussen iets anders gekozen: meteen opnieuw nakijken
 }
 
 // ---------- lijst bewaren (kenmerk bewerk) ----------

@@ -5,7 +5,7 @@ from classic_chrome.engine.card import Part
 from elf import een as elf
 W = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../stijl') + '/'
 GEBIED = (0x3f000, 0x40000)
-SNEL = [k for k, s, d in (('snelsom', 'SNEL_SOM', '1'), ('snelgeheugen', 'SNEL_GEHEUGEN', '0')) if os.environ.get(s, d) != '0']          # versnellingen in de starter; snelgeheugen staat standaard uit (README.md)
+SNEL = [k for k, s, d in (('snelsom', 'SNEL_SOM', '1'), ('snelgeheugen', 'SNEL_GEHEUGEN', '0'), ('fontwacht', 'FONT_WACHT', '1')) if os.environ.get(s, d) != '0']          # versnellingen in de starter; snelgeheugen staat standaard uit (README.md)
 KOPPEL, KOPPEL_FN = 0x956a2c, 0x965050          # bestandstaak: kaart koppelen
 LUS, LUS_FN = 0x1427278, 0x14267d8              # schermtaak: gebeurtenis verwerken
 

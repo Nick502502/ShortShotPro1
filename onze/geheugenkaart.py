@@ -8,10 +8,12 @@ GEBIEDEN = [   # (begin, einde, eigenaar, wat): vaste indeling; de bouw toetst d
     (0x009000, 0x00d000, 'kaartmotor', 'tabellen, haken en gegevens van de kaart (rjcalow + Q-tegel, bracketing)'),
     (0xd000, 0x10000, 'effecten', 'code en gegevens van halation en korrel (ef/)'),
     (0x01b000, 0x01f000, 'verhouding', 'code en gegevens van 4:3 en XPan (bv/)'),
+    (0x034a00, 0x035000, 'films', 'extra films (onze/films.py): tabellen, pas gevuld als de camera loopt, en verhuisde code van onze/zoekermf.py'),
     (0x035000, 0x03f000, 'recepten', 'code en gegevens van de receptenpagina'),
     (0x03f000, 0x040000, 'stijlstarter', 'leest en keurt STIJL.BIN'),
-    (0x360000, STIJL_EINDE, 'menustijl', 'STIJL.BIN: code vanaf 0x360000, gegevens vanaf 0x365000 (met K3 0x366000), daarachter het rekenblok van Effects on photos'),
+    (0x360000, STIJL_EINDE, 'menustijl', 'STIJL.BIN: code vanaf 0x360000, gegevens vanaf 0x365000 (met K3 0x366000), daarachter het rekenblok van Effects on photos en dat van FORMAT; van het einde tot hier staat tijdens FORMAT de kopie van de mod (formaat/)'),
     (0x4cc000, 0x4ec000, 'effecten', 'werkgeheugen van halation en korrel, in gebruik tijdens RAW CONVERSION en (Effects on photos) bij het bewaren van een gewone foto; 0x4ea000-0x4ec000 = stapel voor kern 1'),
+    (0xdf0000, 0xdf5180, 'peaking', 'regelbuffer, kaart met rode cellen en stand van de rode peaking (foto/src/peak.rs)'),
     (0x14bb000, 0x14bbb00, 'menupagina', 'kopie van menutabellen (cc_menu.py)'),
 ]
 # plaatsen die niet via een vast woord lopen: door de stijl zelf tijdens het draaien gewijzigd, na controle op de oude inhoud
@@ -20,6 +22,10 @@ LOPEND = [(0x79ff6c + 3 * i, 3, 'menustijl', f'kleur {i} van de kleurtabel') for
     (0x510051, 0x7ad20, 'menustijl', 'tabel en tekens van FONT_ICON: verwijzingen naar eigen tekens, en de kop van hun buren (V4.3)'),
     (0x20e190 + 12 * 0x690, 12, 'verhouding', 'rij van beeld 0x690 in de beeldentabel: maat en adres van de tegel "L XPan" (bv/src/menu.rs, beeld())')]
 LOPEND += [(a, 4, 'menustijl', 'sprong naar snelgeheugen.s, gezet door de starter (SNEL_GEHEUGEN)') for a in (0x967100, 0x43b20, 0x966f88, 0x907cb8) if os.environ.get('SNEL_GEHEUGEN', '0') != '0']
+# Extra films (crate/src/film.rs, aan()): zodra STIJL.BIN goedgekeurd is, wijzen deze verwijzingen naar onze langere lijsten en tabellen. Voor de proeven haken.py en opstart.py.
+FILMS_LOOPT = {0x779ffc + 20, 0x77a544 + 20, 0x775e94 + 20, 0x779fe4 + 20, 0x778244 + 20, 0x778d9c + 20, *(0x78ba10 + 4 * i for i in (0x3d, 0x3f, 0x40, 0x41, 0x152)), 0x14299fc, 0x142bd98, 0x14bb0d0, 0x1429a00, 0x142bd9c, 0x14bb0d4,
+    0x142c55c, 0x142f350, *(a + d for a in (0x142ecac, 0x142ecc4, 0x142ecdc) for d in (0, 4)), 0x142ae18}
+def film_ok(a, v): return (a in FILMS_LOOPT and (0x34a00 <= v < 0x34be0 or 0x3f0000 <= v < 0x400000)) or (a == 0x142b84c and v >> 8 & 0xff == 20)          # die laatste: 20 rijen in de keuzelijst
 SAMEN = {0x1467680: ('hud-icoon', 'menustijl', 'stijl_aan() vervangt het tekstteken van HudIcoon door het eigen beeld, alleen als het er precies zo staat')}
 
 

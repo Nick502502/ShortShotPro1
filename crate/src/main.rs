@@ -9,7 +9,10 @@ use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
 #[path = "../../gedeeld/pad.rs"] mod pad;
 #[path = "../../gedeeld/bestand.rs"] mod bestand;
 mod kaart;
+#[cfg(feature = "macroknop")] mod knop;
 mod recept;
+#[cfg(feature = "ruisuit")] mod ruis;
+#[cfg(feature = "films")] mod film;
 mod scherm;
 mod teksten;
 use recept::{b, LAAT, MAXN, N, PAR, REC};
@@ -17,6 +20,10 @@ use recept::{b, LAAT, MAXN, N, PAR, REC};
 core::arch::global_asm!(include_str!("hooks.s"), options(raw));
 #[cfg(feature = "bewerk")] core::arch::global_asm!(include_str!("blad.s"), options(raw));
 #[cfg(feature = "voorc")] core::arch::global_asm!(include_str!("voorc.s"), options(raw));
+#[cfg(feature = "macroknop")] core::arch::global_asm!(include_str!("knop.s"), options(raw));
+#[cfg(feature = "ruisuit")] core::arch::global_asm!(include_str!("ruis.s"), options(raw));
+#[cfg(feature = "films")] core::arch::global_asm!(include_str!("film.s"), options(raw));
+#[cfg(all(feature = "films", not(feature = "voorc")))] core::arch::global_asm!(".section .text.hooks, \"ax\", %progbits", ".arm", ".global h_waarde2", "h_waarde2: b h_waarde");
 
 /// Registers van de onderbroken functie; daarna volgen de argumenten op de stapel.
 #[repr(C)]
@@ -112,7 +119,12 @@ pub unsafe fn gekozen() -> bool { KEUZE.actief != 0 }
 const LIVE: usize = 0x9c_b2fc;
 unsafe fn live(o: usize) -> u32 { r32(LIVE + o) }
 /// Huidige opslagcode van een instelling (FUN_00793048, leest alleen).
-unsafe fn nu(p: u16) -> u8 { let f: unsafe extern "C" fn(u32, u32) -> u32 = fw(0x79_3048); f(p as u32, 0) as u8 }
+unsafe fn nu(p: u16) -> u8 {
+    let f: unsafe extern "C" fn(u32, u32) -> u32 = fw(0x79_3048); let c = f(p as u32, 0) as u8;
+    #[cfg(feature = "ruisuit")] if p == ruis::PARAM { return ruis::code(c); }
+    #[cfg(feature = "films")] if p == PAR[FILM] && blad::ver() { return film::code(c); }
+    c
+}
 /// Functie die de firmware na een WB-wijziging gebruikt: zet de shift opnieuw in de live instellingen.
 unsafe fn shift_vernieuwen() { let f: unsafe extern "C" fn(u32) = fw(0x78_69a4); f(live(4)) }
 /// De shift van een recept geldt pas op een foto als de opnametaak (3) hem kent. Bij een menu stuurt de firmware haar instellingen zelf door (FUN_00ef5eec, bericht 0x20c); na het
@@ -191,6 +203,9 @@ unsafe fn beginnen() {
 #[no_mangle]
 pub unsafe extern "C" fn cursor_bepalen(f: *mut Frame) -> u32 {
     #[cfg(feature = "bewerk")] if blad::ver() { if let Some(v) = blad::cursor((*f).r0, r32((*f).r3 as usize)) { (*f).r0 = v; return 1; } }
+    #[cfg(feature = "macroknop")] if (*f).r2 == 0xe && r32((*f).r3 as usize) == addr_of!(knop::KNOP_KNOOP) as u32 { (*f).r0 = knop::waarde(); return 1; }
+    #[cfg(feature = "ruisuit")] if ruis::cursor(f) { return 1; }
+    #[cfg(feature = "films")] if blad::ver() { if let Some(v) = film::cursor((*f).r2) { (*f).r0 = v; return 1; } }
     if (*f).r2 != 0xa3 { return 0; }
     beginnen();
     let d = r32((*f).r3 as usize); let ons = is_lijst!(d);
@@ -234,6 +249,9 @@ unsafe fn openen() {
 /// gewijzigde WB-shift komt vanzelf goed terug.
 #[no_mangle]
 pub unsafe extern "C" fn stand_kopie(f: *mut Frame) -> u32 {
+    #[cfg(feature = "macroknop")] knop::kopie((*f).r0);
+    #[cfg(feature = "ruisuit")] ruis::kopie((*f).r0);
+    #[cfg(feature = "films")] if blad::ver() { film::kopie((*f).r0); }
     match (*f).r0 {
         0 => KOPIE1 = KEUZE,
         1 => KEUZE = KOPIE1,
@@ -245,6 +263,16 @@ pub unsafe extern "C" fn stand_kopie(f: *mut Frame) -> u32 {
     0
 }
 
+/// Plaats van NOISE REDUCTION in PAR.
+#[cfg(feature = "ruisuit")] const RUIS: usize = 9;
+#[cfg(feature = "ruisuit")] const _: () = assert!(PAR[RUIS] == ruis::PARAM);
+/// Plaats van FILM SIMULATION in PAR.
+#[cfg(feature = "films")] const FILM: usize = 6;
+#[cfg(feature = "films")] const _: () = assert!(PAR[FILM] == 0x3d);
+/// Film na het laden van een recept of OFF; zonder STIJL.BIN bestaan de onze niet.
+#[cfg(feature = "films")] unsafe fn film_zet(c: u8) { if blad::ver() { film::zet(c); } }
+/// Onze filmcode (film::CODE + 1 tot 9, vast in recepten en LAATSTE.BIN) -> wat de camera krijgt; ook zonder STIJL.BIN.
+#[cfg(feature = "films")] pub const fn film_echt(c: u8) -> u8 { match c { 0x21..=0x25 => 0, 0x26 => 6, 0x27 => 4, 0x28 => 3, 0x29 => 5, _ => c } }
 // ---------- laden ----------
 unsafe fn uitzetten() -> bool { let was = KEUZE.shift_aan != 0; KEUZE = GEEN; st!(rij = 0); pagina_naam(); was }
 
@@ -256,9 +284,9 @@ pub unsafe extern "C" fn recept_laden(slot: u32) {
     let laden: unsafe extern "C" fn(u32) = fw(0xf1_3e68);
     #[cfg(feature = "voorc")] if slot >= 8 && r32(0x9d_1254) == addr_of!(KNOOP2) as u32 && blad::ver() && !blad::DWING { return; }          // Edit recipes: bladeren wijzigt de camera niet
     #[cfg(feature = "bewerk")] if slot == 8 + st!(rijen) && blad::plaats_vrij() {          // cursor op NEW RECIPE: de camera zoals ze stond
-        KEUZE = blad::huidig(addr_of_mut!(DOEL)); let vorig = b(0x9d_1b6c); laden(0x5200_0000 + slot); w8(0x9d_1b6c, vorig); rij_zoeken(); shift_vernieuwen(); return;
+        KEUZE = blad::huidig(addr_of_mut!(DOEL)); let vorig = b(0x9d_1b6c); laden(0x5200_0000 + slot); w8(0x9d_1b6c, vorig); #[cfg(feature = "ruisuit")] ruis::zet(DOEL[RUIS] == ruis::UIT); #[cfg(feature = "films")] film_zet(DOEL[FILM]); rij_zoeken(); shift_vernieuwen(); return;
     }
-    if slot < 8 || slot >= 8 + st!(rijen) { let was = uitzetten(); laden(slot); if was { shift_vernieuwen(); } return; }
+    if slot < 8 || slot >= 8 + st!(rijen) { let was = uitzetten(); laden(slot); #[cfg(feature = "ruisuit")] ruis::zet(false); #[cfg(feature = "films")] film_zet(0); if was { shift_vernieuwen(); } return; }
     let k = (slot - 8) as usize;
     uitzetten();
     DOEL = EIGEN;
@@ -274,6 +302,8 @@ pub unsafe extern "C" fn recept_laden(slot: u32) {
     let vorig = b(0x9d_1b6c);                 // laatst gekozen CUSTOM (ook voor BEWERKEN/BEWAREN): niet veranderen
     laden(0x5200_0000 + slot);
     w8(0x9d_1b6c, vorig);
+    #[cfg(feature = "ruisuit")] ruis::zet(DOEL[RUIS] == ruis::UIT);
+    #[cfg(feature = "films")] film_zet(DOEL[FILM]);
     if let Some(x) = &r {
         if x.wb != LAAT { KEUZE.shift_r = x.wbr; KEUZE.shift_b = x.wbb; KEUZE.wb = live(0xd0); write_volatile(addr_of_mut!(KEUZE.shift_aan), 3); }
         let mut i = 0; while i < N { KEUZE.gezet[i] = if recept::code(x, i).is_some() { nu(PAR[i]) } else { 0xff }; i += 1; }
@@ -285,7 +315,7 @@ pub unsafe extern "C" fn recept_laden(slot: u32) {
 /// Het schijnslot 0x5200xxxx in de getter 0x78fb50(instelling, bank, standaard, slot). Onbekende instelling: huidige waarde (slot 7).
 #[no_mangle]
 pub unsafe extern "C" fn slot_lezen(instelling: u32) -> u32 {
-    let mut i = 0; while i < N { if PAR[i] as u32 == instelling { return DOEL[i] as u32; } i += 1; }
+    let mut i = 0; while i < N { if PAR[i] as u32 == instelling { #[cfg(feature = "ruisuit")] if i == RUIS { return ruis::echt(DOEL[i]) as u32; } #[cfg(feature = "films")] if i == FILM { return film_echt(DOEL[i]) as u32; } return DOEL[i] as u32; } i += 1; }
     0xffff_ffff
 }
 // ---------- WB-shift zonder de eigen shift te overschrijven ----------
@@ -326,6 +356,8 @@ pub unsafe extern "C" fn hoofdlus() {
     #[cfg(feature = "bewerk")] if blad::ver() { blad::ronde(); }
     #[cfg(feature = "bewerk")] if r32(0x9d_16b8) == 0 { shift_doorgeven(); }
     if st!(bezig) != 0 || r32(0x9d_16b8) != 0 { return; }          // niets doen zolang er een menu open staat
+    #[cfg(feature = "ruisuit")] if ruis::RUIS_UIT != 0 && nu(ruis::PARAM) != ruis::UIT { ruis::zet(false); st!(controleer = 1); }          // de camera zelf ging weg van -2 (Reset)
+    #[cfg(feature = "films")] if blad::ver() && film::nazien() { st!(controleer = 1); }
     if st!(gelezen) != 0 {
         st!(gelezen = 0);
         #[cfg(feature = "bewerk")] if st!(kaart) == kaart::GOED { kaart::overnemen(); }
@@ -339,16 +371,19 @@ pub unsafe extern "C" fn hoofdlus() {
         st!(controleer = 0);
         kaart::vastleggen();
     }
+    #[cfg(feature = "macroknop")] if st!(bezig) == 0 && st!(hersteld) != 0 { knop::ronde(); }
 }
 /// Het blad staat in STIJL.BIN: het telt mee zodra de starter (0x3f000) dat bestand gelezen en goedgekeurd heeft (stand 2 of 3). Dan staat ook New recipe onder de lijst.
 #[cfg(feature = "bewerk")] unsafe fn ronde_ver() {
     let v = r32(0x3_f000) == 0x5453_5058 && matches!(r32(0x3_f004), 2 | 3);
     if v == blad::ver() || r32(0x9d_16b8) != 0 { return; }          // niet met een open menu
-    if v { blad::tabellen(); } write_volatile(addr_of_mut!(blad::VER), v); lijst_bouwen();
+    if v { blad::tabellen(); #[cfg(feature = "films")] film::aan(false); } write_volatile(addr_of_mut!(blad::VER), v); lijst_bouwen();
 }
+/// Wat de camera zelf bewaart voor instelling i.
+#[inline(always)] unsafe fn echt_nu(i: usize) -> u8 { let c = nu(PAR[i]); #[cfg(feature = "ruisuit")] if i == RUIS { return ruis::echt(c); } #[cfg(feature = "films")] if i == FILM { return film_echt(c); } c }
 unsafe fn laatste_crc(d: usize) -> u32 { !recept::crc_deel(recept::crc_deel(!0, d, 60), d + 64, REC) }
 /// Bestand LAATSTE.BIN: +0 'XPRL', +4 versie 2, +5 actief, +6 shift_aan, +7 WB, +8/9 shift R/B, +10/11 eigen shift R/B van die WB,
-/// +12 basis (14), +26 gezet (14), +40 de 14 instellingen nu, +60 CRC van alle andere bytes, +64 het recept zelf. Zonder recept: alles nul na de versie.
+/// +12 basis (14), +26 gezet (14), +40 de 14 instellingen nu, +54 NOISE REDUCTION Off (bit 0 nu, 1 in basis, 2 in gezet; daar staat dan -2), +55 onze film nu, +56 in basis, +57 in gezet (daar staat dan de film van de camera), +58/59 die van FILM 1-3, +60 CRC van alle andere bytes, +64 het recept zelf. Zonder recept: alles nul na de versie.
 pub unsafe fn momentopname(d: usize) {
     let mut i = 0; while i < kaart::LAATSTE_N { write_volatile((d + i) as *mut u32, 0); i += 4; }
     w8(d, b'X'); w8(d + 1, b'P'); w8(d + 2, b'R'); w8(d + 3, b'L'); w8(d + 4, 2);
@@ -356,8 +391,12 @@ pub unsafe fn momentopname(d: usize) {
         w8(d + 5, 1); w8(d + 6, KEUZE.shift_aan); w8(d + 7, KEUZE.wb as u8); w8(d + 8, KEUZE.shift_r as u8); w8(d + 9, KEUZE.shift_b as u8);
         w8(d + 10, eigen_shift(1) as u8); w8(d + 11, eigen_shift(0) as u8);
         i = 0; while i < N { w8(d + 12 + i, KEUZE.basis[i]); w8(d + 26 + i, KEUZE.gezet[i]); w8(d + 40 + i, nu(PAR[i])); i += 1; }
+        #[cfg(feature = "ruisuit")] { i = 12; while i < 54 { w8(d + i + RUIS, ruis::echt(b(d + i + RUIS))); i += 14; } }
+        #[cfg(feature = "films")] { for (o, p) in [(12, 56), (26, 57)] { let c = b(d + o + FILM); let v = c.wrapping_sub(film::CODE); if v < 16 { w8(d + p, v); w8(d + o + FILM, film_echt(c)); } } w8(d + 40 + FILM, film_echt(b(d + 40 + FILM))); }
         kopie(d + 64, keuze_adres(), REC);
     }
+    #[cfg(feature = "films")] if blad::ver() { film::bewaar(d); }
+    #[cfg(feature = "ruisuit")] { let is = |v: u8, b: u8| if v == ruis::UIT { b } else { 0 }; w8(d + 54, is(nu(ruis::PARAM), 1) | if KEUZE.actief != 0 { is(KEUZE.basis[RUIS], 2) | is(KEUZE.gezet[RUIS], 4) } else { 0 }); }
     let c = laatste_crc(d).to_le_bytes(); i = 0; while i < 4 { w8(d + 60 + i, c[i & 3]); i += 1; }
 }
 /// Na het aanzetten: het laatst gekozen recept opnieuw laten gelden, maar alleen als de camera nog precies zo staat als toen.
@@ -366,14 +405,18 @@ unsafe fn herstellen() {
     let d = kaart::laatste();
     if d == 0 { st!(hersteld = 2); return; }
     if b(d) != b'X' || b(d + 1) != b'P' || b(d + 2) != b'R' || b(d + 3) != b'L' || b(d + 4) != 2 || laatste_crc(d) != r32(d + 60) { st!(hersteld = 4); return; }
+    #[cfg(feature = "ruisuit")] if b(d + 54) & 1 != 0 { ruis::terug(true); }          // telt enkel als de camera nog op -2 staat (hoofdlus)
+    #[cfg(feature = "films")] if blad::ver() { film::terug(d); }
     if b(d + 5) == 0 { st!(hersteld = 2); return; }
     if recept::lees(d + 64, st!(films)).is_none() { st!(hersteld = 4); return; }
     let mut zelfde = eigen_shift(1) as u8 == b(d + 10) && eigen_shift(0) as u8 == b(d + 11) && live(0xd0) as u8 == b(d + 7);
     // ISO (0x103, 0xf8, 0xfc, 0xfe, 0x100) telt niet mee: die wijzigt een gebruiker vaak en ze hangt niet aan de shift.
-    let mut i = 0; while i < N { if !matches!(i, 3 | 5 | 8 | 10 | 13) && nu(PAR[i]) != b(d + 40 + i) { zelfde = false; } i += 1; }
+    let mut i = 0; while i < N { if !matches!(i, 3 | 5 | 8 | 10 | 13) && echt_nu(i) != b(d + 40 + i) { zelfde = false; } i += 1; }
     if !zelfde { st!(hersteld = 3); return; }
     KEUZE.shift_aan = b(d + 6) & 3; KEUZE.wb = b(d + 7) as u32; KEUZE.shift_r = b(d + 8) as i8; KEUZE.shift_b = b(d + 9) as i8;
     i = 0; while i < N { KEUZE.basis[i] = b(d + 12 + i); KEUZE.gezet[i] = b(d + 26 + i); i += 1; }
+    #[cfg(feature = "ruisuit")] { if b(d + 54) & 2 != 0 { KEUZE.basis[RUIS] = ruis::UIT; } if b(d + 54) & 4 != 0 { KEUZE.gezet[RUIS] = ruis::UIT; } }
+    #[cfg(feature = "films")] { let v = b(d + 56); if v != 0 { KEUZE.basis[FILM] = film::CODE + v; } let v = b(d + 57); if v != 0 { KEUZE.gezet[FILM] = film::CODE + v; } }
     kopie(addr_of_mut!(KEUZE.recept) as usize, d + 64, REC);
     KEUZE.actief = 1;
     st!(hersteld = 1);
@@ -383,7 +426,7 @@ unsafe fn herstellen() {
 
 /// Begin van FUN_00965050 (bestandstaak koppelt een kaart): alleen onthouden.
 #[no_mangle]
-pub unsafe extern "C" fn kaart_gekoppeld(_f: *mut Frame) -> u32 { st!(kaart_nieuw = 1); #[cfg(feature = "bewerk")] { blad::MISLUKT = false; } 0 }
+pub unsafe extern "C" fn kaart_gekoppeld(_f: *mut Frame) -> u32 { st!(kaart_nieuw = 1); #[cfg(feature = "macroknop")] knop::kaart_nieuw(); #[cfg(feature = "bewerk")] { blad::MISLUKT = false; } 0 }
 
 #[no_mangle]
 pub unsafe extern "C" fn vak_tekst(f: *mut u32) -> u32 { scherm::vak(f) }

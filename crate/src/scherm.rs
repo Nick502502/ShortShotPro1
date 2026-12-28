@@ -9,7 +9,9 @@ const STIJL: usize = 0x12b_9830;      // tekststand van de firmware; +0x16 = bre
 const NORMAAL: i32 = 84;               // procent van 36 punten: letterbreedte 30
 const RECHTS: i32 = 620;               // rechterkant van waarden in een menu
 const VRIJ_N: usize = 0x12b_99bc;
-const INFO: usize = 0x14b_b800 + 3 * 0x50;   // maat van het uitklapvak van onze rij (kopie van cc_menu.py): zichtbare rijen, rijen, beginrij
+/// Begin van die tabel (INFO_GAP in cc_menu.py). Rode peaking en 4:3 preview schuiven ze op; bouw_code.sh geeft de plaats, onze/recepten.py kijkt ze na.
+pub const INFO_GAP: usize = match option_env!("INFO_GAP") { Some(s) => { let b = s.as_bytes(); let (mut i, mut v) = (0, 0); while i < b.len() { v = 10 * v + (b[i] - b'0') as usize; i += 1; } v } None => 0x14b_b800 };
+const INFO: usize = INFO_GAP + 3 * 0x50;   // maat van het uitklapvak van onze rij (kopie van cc_menu.py): zichtbare rijen, rijen, beginrij
 static BEGIN: [u8; 8] = [0, 9, 7, 7, 5, 5, 4, 3];
 pub unsafe fn vakmaat(rijen: u32) {
     let z = if rijen > 7 { 7 } else { rijen as usize };
@@ -44,6 +46,9 @@ unsafe fn vaste(p: u32) -> Option<&'static [u8]> {
     let w = if p == n(0) { teksten::EIGEN } else if p == n(MAXN + 2) { teksten::TITEL } else if p == n(MAXN + 3) { teksten::KOP } else if p == n(MAXN + 4) { teksten::FILM } else if p == n(MAXN + 1) && !crate::gekozen() { teksten::UIT } else { return None; };
     Some(teksten::tekst(r32(TAAL), w, klein()))
 }
+/// Waar een tekst rechts eindigt. De lange namen van de extra films staan links van de keuzelijst, zoals die van de camera.
+#[cfg(feature = "films")] unsafe fn rechts(p: u32) -> i32 { if p > 0x36_0000 { crate::film::rechts(p) } else { -RECHTS } }
+#[cfg(not(feature = "films"))] #[inline(always)] fn rechts(_p: u32) -> i32 { -RECHTS }
 /// Tekst op (x, y), hoogstens `max` punten breed; een lange titel wordt smaller gezet. x < 0: rechts uitlijnen op -x.
 unsafe fn teken(p: u32, x: i32, y: i32, max: i32) {
     let mut t = [0u16; NL + 1]; let mut n = 0usize; let font = r32(FONT);
@@ -74,7 +79,7 @@ pub unsafe fn vak(f: *mut u32) -> u32 {
     #[cfg(feature = "bewerk")] if a(2) as i8 == -20 && crate::blad::ons().is_some() { teken(p, -580, (a(4) as i8 as i32 - 1) * 24, 260); return 1; }          // waarde op het blad
     let (k, boven, onder) = (a(2) as i8 as i32, a(4) as i8 as i32, a(5) as i8 as i32);
     let y = (boven - 1) * 24 + if a(9) == 2 { ((onder - boven + 1) * 24 - 48) / 2 } else { 0 };
-    if k == -20 { teken(p, -RECHTS, y, 340) } else { let x = (k - 1) * 20; teken(p, x, y, 624 - x) }
+    if k == -20 { teken(p, rechts(p), y, 340) } else { let x = (k - 1) * 20; teken(p, x, y, 624 - x) }
     1
 }
 /// FUN_01433480(kolom, rij, tekst, ..).
@@ -86,7 +91,7 @@ pub unsafe fn cel(f: *mut u32) -> u32 {
     if !van_ons(p) { return 0; }
     let (k, rij) = (a(2) as i8 as i32, a(3) as i8 as i32); let y = (rij - 1) * 24;
     #[cfg(feature = "voorc")] if rij == -20 { teken(p, 20, 0, 600); return 1; }          // titel boven Q: de camera haalt de plaats uit de tekst zelf
-    if k == -20 { teken(p, -RECHTS, y, 340) } else { let x = (k - 1) * 20; teken(p, x, y, 624 - x) }
+    if k == -20 { teken(p, rechts(p), y, 340) } else { let x = (k - 1) * 20; teken(p, x, y, 624 - x) }
     1
 }
 

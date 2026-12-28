@@ -24,9 +24,10 @@ def k3const():
     s = json.load(open(os.environ['STAP'])); k = s['k3beeld']
     return ''.join(f"const {n}: {'u32' if n[:3] == 'K3_' else 'i32'} = {v};\n" for n, v in s['k3'].items()) + f'static K3BEELD: [u16; {len(k)}] = {k};\n'
 def bron(pdir):
-    s = open(os.path.join(pdir, 'code.rs')).read()
+    s = open(os.path.join(pdir, 'code.rs')).read(); films = os.environ.get('FILMS_EXTRA', '1') != '0'          # extra filmsimulaties (onze/films.py): regels met //@films enkel dan
+    zonder = lambda t: ''.join(l.replace(' //@films\n', '\n') for l in t.splitlines(True) if films or not l.endswith('//@films\n'))
     if os.environ.get('SNEL_HIST', '1') != '0': s = s.replace('= 21 //@k3\n;', '= 22 //@k3\n;')
-    if OPNAME: s = s.replace('//@k3bestand\n', open(os.path.join(pdir, 'opname.rs')).read() + k3const()); return ''.join(l.replace(' //@k3\n', '\n') for l in s.splitlines(True) if not l.endswith('//@k3uit\n'))
+    if OPNAME: s = s.replace('//@k3bestand\n', zonder(open(os.path.join(pdir, 'opname.rs')).read()) + k3const()); return ''.join(l.replace(' //@k3\n', '\n') for l in s.splitlines(True) if not l.endswith('//@k3uit\n'))
     return ''.join(l.replace(' //@k3uit\n', '\n') for l in s.splitlines(True) if not l.endswith(('//@k3\n', '//@k3bestand\n'))).replace('= 19\n;', '= 19;')
 
 def constanten():

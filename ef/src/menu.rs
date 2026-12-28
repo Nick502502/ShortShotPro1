@@ -7,15 +7,33 @@ pub const HALATION: u32 = 0x192;
 pub const KORREL: u32 = 0x193;
 #[cfg(feature = "foto")]
 pub const FOTO: u32 = 0x194;
+/// Kleur van de peaking (0 = White zoals 3.82, 1 = Red) en sterkte (0 = Low, 1 = High). De sterkte is de eigen instelling van 3.82 (0x111, menu MF ASSIST): ze staat hier enkel handiger.
+#[cfg(feature = "peak")]
+pub const KLEUR: u32 = 0x195;
+#[cfg(feature = "peak")]
+pub const STERKTE: u32 = 0x196;
+/// Altijd een 4:3-preview op het scherm: 0 = Off (begin), 1 = On.
+#[cfg(feature = "preview")]
+pub const PREVIEW: u32 = 0x197;
 #[cfg(not(feature = "foto"))]
 const A: usize = 2;
-#[cfg(feature = "foto")]
+#[cfg(all(feature = "foto", not(feature = "peak")))]
 const A: usize = 3;
+#[cfg(all(feature = "peak", not(feature = "preview")))]
+const A: usize = 5;
+#[cfg(feature = "preview")]
+const A: usize = 6;
 
 #[no_mangle]
 unsafe extern "C" fn ef_lees(instelling: u32) -> u32 {
     #[cfg(feature = "foto")]
     if instelling == FOTO { return st!(foto) }
+    #[cfg(feature = "peak")]
+    if instelling == KLEUR { return st!(wit) ^ 1 }
+    #[cfg(feature = "peak")]
+    if instelling == STERKTE { return peak::sterkte() }
+    #[cfg(feature = "preview")]
+    if instelling == PREVIEW { return st!(preview) }
     if instelling == HALATION { st!(halation) } else { st!(korrel) } }
 /// Een onbekende waarde (ook "standaard", 0x1affffff) wordt OFF.
 #[no_mangle]
@@ -23,19 +41,35 @@ unsafe extern "C" fn ef_zet(instelling: u32, waarde: u32, bank: u32) {
     if bank != 0 { return }
     #[cfg(feature = "foto")]
     if instelling == FOTO { return st!(foto = (waarde == 1) as u32) }
+    #[cfg(feature = "peak")]
+    if instelling == KLEUR { return st!(wit = (waarde == 0) as u32) }          // onbekend = Red, de beginstand
+    #[cfg(feature = "peak")]
+    if instelling == STERKTE { return peak::zet_sterkte(waarde) }
+    #[cfg(feature = "preview")]
+    if instelling == PREVIEW { return st!(preview = (waarde == 1) as u32) }
     let v = if waarde > 2 { 0 } else { waarde };
     if instelling == HALATION { st!(halation = v) } else { st!(korrel = v) }
 }
-static mut KOPIE1: [u32; A] = [0; A];
-static mut KOPIE2: [u32; A] = [0; A];
+#[cfg(not(feature = "peak"))]
+const K: usize = A;
+#[cfg(feature = "preview")]
+const K: usize = 5;
+#[cfg(all(feature = "peak", not(feature = "preview")))]
+const K: usize = 4;          // de sterkte bewaart de firmware zelf
+static mut KOPIE1: [u32; K] = [0; K];
+static mut KOPIE2: [u32; K] = [0; K];
 /// De firmware bewaart (0, 2) of herstelt (1, 3) haar instellingen; de onze gaan mee, dus annuleren klopt vanzelf.
 #[no_mangle]
 unsafe extern "C" fn ef_kopie(wat: u32) {
-    let nu = [st!(halation), st!(korrel), #[cfg(feature = "foto")] st!(foto)];
+    let nu = [st!(halation), st!(korrel), #[cfg(feature = "foto")] st!(foto), #[cfg(feature = "peak")] st!(wit), #[cfg(feature = "preview")] st!(preview)];
     let terug = match wat { 0 => { KOPIE1 = nu; return } 2 => { KOPIE2 = nu; return } 1 => KOPIE1, _ => KOPIE2 };
     st!(halation = terug[0]); st!(korrel = terug[1]);
     #[cfg(feature = "foto")]
     st!(foto = terug[2]);
+    #[cfg(feature = "peak")]
+    st!(wit = terug[3]);
+    #[cfg(feature = "preview")]
+    st!(preview = terug[4]);
 }
 #[no_mangle]
 unsafe extern "C" fn ef_kaart() { st!(kaart_nieuw = 1); }
@@ -50,6 +84,8 @@ unsafe extern "C" fn ef_lus() {
     let l = st!(loopt);
     #[cfg(feature = "foto")]
     {   // STIJL.BIN goedgekeurd (stand 2 of 3 van de starter)? Dan mag het blok foto/ werken. Is er een foto in behandeling, dan blijft de kaart voor de foto's.
+        #[cfg(feature = "peak")]          // eerst het geheugen van de peaking klaarzetten: daarna kan elke schermpuls er al in kijken
+        if st!(blok) == 0 && r32(0x3_f000) == 0x5453_5058 && r32(0x3_f004) & !1 == 2 && read_volatile(addr_of!(crate::FOTO_BLOK)) != 0 { let f: unsafe extern "C" fn() = fw(r32(read_volatile(addr_of!(crate::FOTO_BLOK)) as usize + 0x34) as usize); f(); }
         if st!(blok) == 0 && r32(0x3_f000) == 0x5453_5058 && r32(0x3_f004) & !1 == 2 { st!(blok = read_volatile(addr_of!(crate::FOTO_BLOK))); }
         if st!(blok) != 0 && r32(r32(st!(blok) as usize + 0xc) as usize | 0x4000_0000) != 0 { return }
     }
@@ -58,6 +94,10 @@ unsafe extern "C" fn ef_lus() {
         st!(loopt = 3);
         if st!(hersteld) == 0 {
             st!(hersteld = 2);
+            #[cfg(feature = "peak")]
+            if st!(wit) == 0 { st!(wit = crate::kaart::wit()); }
+            #[cfg(feature = "preview")]
+            if st!(preview) == 0 { st!(preview = crate::kaart::preview()); }
             #[cfg(feature = "foto")]
             if let Some((h, k, f)) = crate::kaart::gelezen() { if st!(halation) | st!(korrel) | st!(foto) == 0 { st!(halation = h); st!(korrel = k); st!(foto = f); st!(hersteld = 1); } }
             #[cfg(not(feature = "foto"))]
@@ -102,7 +142,7 @@ pub static EF_OMREKEN: [[u32; 3]; 4] = [[0, 0x7fff_fffe, 0], [1, 0x7fff_fffe, 1]
 /// menuknopen {1, instelling, 7, 0, ouder, lijst}
 #[used]
 #[no_mangle]
-pub static EF_KNOPEN: [[u32; 6]; A] = [[1, HALATION, 7, 0, 0x77_9754, 0], [1, KORREL, 7, 0, 0x77_9754, 0], #[cfg(feature = "foto")] [1, FOTO, 7, 0, 0x77_9754, 0]];
+pub static EF_KNOPEN: [[u32; 6]; A] = [[1, HALATION, 7, 0, 0x77_9754, 0], [1, KORREL, 7, 0, 0x77_9754, 0], #[cfg(feature = "foto")] [1, FOTO, 7, 0, 0x77_9754, 0], #[cfg(feature = "peak")] [1, KLEUR, 7, 0, 0x77_9754, 0], #[cfg(feature = "peak")] [1, STERKTE, 7, 0, 0x77_9754, 0], #[cfg(feature = "preview")] [1, PREVIEW, 7, 0, 0x77_9754, 0]];
 
 #[cfg(feature = "foto")]
 mod foto {
@@ -118,6 +158,35 @@ mod foto {
     #[no_mangle]
     pub static EF_LIJST2: [[u32; 2]; 3] = [[0, 0], [1, 0], [0x7fff_fffe, 0]];
 }
+
+#[cfg(feature = "peak")]
+mod peak {
+    use super::*;
+    tekst! {
+        T_WIT = b"WHITE", b"White";
+        T_ROOD = b"RED", b"Red";
+        T_LAAG = b"LOW", b"Low";
+        T_HOOG = b"HIGH", b"High";
+        T_KLEUR = b"PEAKING COLOR", b"Peaking color";
+        T_STERKTE = b"PEAKING STRENGTH", b"Peaking strength";
+    }
+    #[used]
+    #[no_mangle]
+    pub static EF_LABELS3: [P; 2] = [P(addr_of!(T_WIT) as *const u8), P(addr_of!(T_ROOD) as *const u8)];
+    #[used]
+    #[no_mangle]
+    pub static EF_LABELS4: [P; 2] = [P(addr_of!(T_LAAG) as *const u8), P(addr_of!(T_HOOG) as *const u8)];
+    /// Instelling 0x111 van 3.82: 0 = HIGH (fabrieksstand), 1 = LOW. Lezen en bewaren zoals haar eigen menu MF ASSIST (0xf24b38), daarna haar eigen overname in de lopende stand.
+    pub unsafe fn sterkte() -> u32 { let f: unsafe extern "C" fn(u32, u32) -> u32 = fw(0x79_3048); (f(0x111, 0) == HOOG) as u32 }
+    pub unsafe fn zet_sterkte(v: u32) {
+        let f: unsafe extern "C" fn(u32, u32, u32) = fw(0x79_ac60); f(0x111, if v == 1 { HOOG } else { LAAG }, 0);
+        let g: unsafe extern "C" fn(u32) = fw(0x78_54e8); g(r32(0x9c_b300));
+    }
+    const LAAG: u32 = 1; const HOOG: u32 = 0;
+}
+
+#[cfg(feature = "preview")]
+mod preview { use super::*; tekst! { T_PREVIEW = b"4:3 PREVIEW", b"4:3 preview"; } }
 
 // ---------- tekenen (zelfde maat en plaats als de receptenpagina, crate/src/scherm.rs) ----------
 extern "C" { static TEKST_BEGIN: u8; static TEKST_EINDE: u8; }

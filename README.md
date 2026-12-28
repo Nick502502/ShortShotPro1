@@ -1,15 +1,16 @@
-# ShortShotPro1 4.4
+# ShortShotPro1 4.5
 
 Custom firmware for the original **Fujifilm X-Pro 1**, for firmware **3.82** only. It starts from an SD card. Nothing is flashed: take the card and the battery out, and the camera starts with its normal firmware.
 
-> **Warning: this is barely tested on real cameras.** One tester reports that an earlier preview build of 4.4 starts and takes normal photos on a real X-Pro 1. Nothing else has been reported from a real camera: not the recipes, Grain, Halation, panorama or movies, and we do not know which lens was used. **This release is not that build:** one speed-up has been switched off since then, and this build itself has not run on a real camera yet. All our own tests ran in an emulator, and **this build has not been through the complete set**: that ran on the earlier preview build, and only a limited set is run on this one. The code has full access to the camera. It could freeze it, spoil photos or settings, or do worse. Testing is entirely at your own risk. Run the test cards first and stop if one of them fails.
+> **Warning: this is barely tested on real cameras.** One tester reports that an earlier preview build of 4.4 starts and takes normal photos on a real X-Pro 1. Nothing else has been reported from a real camera: not the recipes, Grain, Halation, panorama or movies, and we do not know which lens was used. **This release has not run on a real camera yet**, and everything new in 4.5 has only been tried in an emulator. This exact card has not been through a complete round of our own tests either: see "Testing" below. The code has full access to the camera. It could freeze it, spoil photos or settings, or do worse. Testing is entirely at your own risk. Run the test cards first and stop if one of them fails.
 
 ## Features
 
 ### Film looks
 - **Classic Chrome** as an eleventh film simulation: in the shooting menu, the Q menu, film simulation bracketing and RAW CONVERSION.
-- **Halation** and **Grain**: Off, Weak or Strong.
-- Both work in RAW CONVERSION and, new in 4.4, on normal JPEG photos in P, S, A and M, also with a manual lens on an adapter without contacts.
+- **Six more film simulations**: Classic Neg., Nostalgic Neg., Eterna, Bleach Bypass, Reala Ace and Acros (also +Ye, +R, +G). These are **approximations based on measurements, not copies of Fujifilm's**. By our own calculation Eterna and Bleach Bypass come closest; Classic Neg. is the weakest. Acros has no built-in grain.
+- **NOISE REDUCTION Off**, one step below -2.
+- **Halation** and **Grain**: Off, Weak or Strong. Both work in RAW CONVERSION and on normal JPEG photos in P, S, A and M, also with a manual lens on an adapter without contacts.
 
 ### Recipes
 - 15 built-in recipes, up to 64 on the card.
@@ -24,6 +25,16 @@ Custom firmware for the original **Fujifilm X-Pro 1**, for firmware **3.82** onl
 - **L 4:3** (4352 x 3264).
 - **L XPan**, 65:24 (4896 x 1808).
 - For JPEG. A RAF always keeps the full frame.
+- **4:3 preview**: the live view fills the whole LCD at every image size, with lines or arrows that show where the photo ends.
+
+### Manual focus and manual lenses
+- **Red focus peaking** on the LCD and in the electronic viewfinder, with a choice of color (White, Red) and strength (Low, High).
+- **Optical viewfinder**: hold the command dial to see the magnifier for as long as you hold it. A contrast bar under the AF frame turns green when you are back at the sharpest point.
+- **Lens corrections without contacts**: distortion, color shading and peripheral illumination also work at Lens 5 and Lens 6 with an adapter without contacts.
+
+### Controls
+- **Exposure compensation in M with AUTO ISO**: the dial shifts only the ISO.
+- **MACRO button as an extra Fn button**, with 16 choices.
 
 ### Screen and menus
 - Thin, dark menu style in all 35 menu languages.
@@ -35,44 +46,65 @@ Custom firmware for the original **Fujifilm X-Pro 1**, for firmware **3.82** onl
 ### Safety
 - Checks for firmware 3.82 at start. With any other version it changes nothing.
 - Checks its own files. If the style file is missing or damaged, you get the normal Fujifilm menus.
-- Fix for a timing bug that can freeze firmware 3.82 on a half press in the emulator. Not yet confirmed on a real camera.
+- FORMAT in the camera keeps this firmware, your recipes and settings on the card (cards of 4 to 32 GB).
+- Fix for a timing bug that can freeze firmware 3.82 on a half press in the emulator. Not yet confirmed on a real camera. With a screen on the HDMI output we could not trigger it in normal use; the fix covers that case too, as a precaution.
 
-## New in 4.4 (since 4.3)
-- New CUSTOM shooting display with histogram.
-- Edit, name and create recipes on the camera.
-- Recipes and Edit recipes in the shooting menu and Q menu; hold Q to open Edit recipes.
-- Halation and Grain on normal photos ("Effects on photos" on the page Extra), also per recipe.
-- Dark confirmation screens instead of the red header, for example for RESET and FORMAT.
-- Your own recipes can no longer be overwritten when you save very soon after switching on.
-- Less processor work at start-up and for Grain, counted in the emulator. Not measured on a camera.
+## New in 4.5 (since 4.4)
+- Six more film simulations, as approximations.
+- NOISE REDUCTION Off.
+- Red focus peaking, with color and strength on the page Extra.
+- Magnifier while you hold the dial, and a contrast bar, in the optical viewfinder.
+- 4:3 preview on the LCD.
+- Exposure compensation in M with AUTO ISO.
+- MACRO button as an extra Fn button. The macro strip now opens when you **release** the button.
+- Lens corrections at Lens 5 and 6 without contacts.
+- FORMAT keeps the firmware on the card.
+- Fixed: with L 4:3 and the focus switch on M, the AF frame on the LCD was too high.
 
 ## Known limitations
 - X-Pro 1 with firmware 3.82 only.
-- With a screen on the HDMI output, the half-press freeze of firmware 3.82 is still possible.
 - Real speed, colours, autofocus and card behaviour have not been measured on a camera yet.
 - With Halation or Grain, a photo takes several seconds longer to save. Take the card out too early and you lose that photo.
 - Effects on photos do not work for RAW only, continuous shooting, bracketing, multiple exposure, panorama or movies.
 - 4:3 and XPan exist in size L only. With RAW only, photos stay 3:2.
-- Formatting the card in the camera removes this firmware from the card.
+- FORMAT keeps this firmware only if the camera says "Erases photos, keeps mod". Whether a real camera starts from a card restored this way is not known yet. If the power fails during FORMAT, copy the files again on a computer.
+- `ffboot.bin` and `SHOTPRO/STIJL.BIN` belong together. Always replace both.
+- Red peaking could flicker in bright light: we do not know the real speed. White is the original peaking. Movies and HDMI always use white, and there is no peaking inside the optical viewfinder.
+- With exposure compensation in M with AUTO ISO, the scale shows your correction and no longer the meter reading.
+- How the new films and NOISE REDUCTION Off look in a real photo is not known yet. EXIF says -2 for Off.
 - The page Extra is in English in every menu language.
-- One more speed-up, faster filling and copying of memory (`SNEL_GEHEUGEN` in the source), is **switched off by default** in 4.4. It replaces routines that the whole firmware uses, and we have not yet checked for photos, movies and RAW CONVERSION that it always does exactly the same. It is planned for 4.5.
+- One more speed-up, faster filling and copying of memory (`SNEL_GEHEUGEN` in the source), stays **switched off by default** in 4.5. The tests with it switched on were not finished.
 
 ## Testing
 1. Check that a photo from your camera says **Ver3.82** in its EXIF data. Any other version: stop.
 2. Run the test cards in order: start marker, read test, backup, memory test.
-3. Only then start 4.4.
+3. Only then start 4.5.
 4. Report what you saw: camera, lens or adapter, card size, what you pressed, and a photo of the screen.
 
-Emulator tests of this release: emulator only, and not all of them on this exact build. The complete set of 213 test groups ran on an earlier preview build that differs only in the switch SNEL_GEHEUGEN: 194 passed, 19 failed. We looked into those 19: the cause was the test itself or its timing, and we found no fault in the card. After that, 92 groups ran on this build, including those 19: 91 passed, not passed: half-af (focusing on a half press, compared with the same card without our freeze fix; 37 checks passed, 1 failed). 124 groups were not repeated on this build.
+Emulator tests of this release: emulator only, never a real camera. There was **no complete round on this exact card**. Our regular list has 355 test groups, and they were divided like this:
+
+- **281 groups**, our selection for the last step of the work: 158 passed on the build just before this release (67 of them in a last short run), and 123 passed only on the build before that one.
+- **The other 74 groups**, run on the build just before this release: 71 passed and 3 did not:
+  - `evm-scherm`: 189 of 190 comparisons were equal. In one, the left edge of the bright frame in the optical finder was 2 pixels off. That frame follows the focus distance, and on the normal firmware it also shifts by a few pixels between shots. We did not run this test again.
+  - `streepjes`: a real drawing fault: thin lines in the names of the new film simulations. It is fixed in the change described below, and the same test then passed on the released card (2769 checks, 0 wrong).
+  - `streepjes-scherm`: 237 of 243 checks passed. The six others were a mistake in the test itself: the camera stores Noise Reduction Off as -2 as well, and the test mixed the two up. With the test corrected, all 243 checks passed on the released card.
+
+After those runs we made one more change: The names of the six new film simulations are now drawn without thin lines (18 small images of text); nothing else on the card changed except the checksums and packing that follow from it. On this exact card 11 test groups ran: 10 passed, 1 did not:
+
+  - `streepjes-scherm`: 237 of 243 checks passed. The six others were a mistake in the test itself: the camera stores Noise Reduction Off as -2 as well, and the test mixed the two up. With the test corrected, all 243 checks passed on the released card.
+
+The other results above were not repeated on it.
+
+Five extra long tests of the half-press freeze are not in that list and were not repeated on these builds.
 
 SHA-256 of the finished card, for comparison with your own build:
 
 ```
-2f8790f1ab4dd7a5a9c60de64c737a7063dce907d2ba4de1b4ba250e9f610760  ffboot.bin
+59a8e105acb6ac6d49aea0317fbfcd5bd3ca58d12b153d2f1e3b85daaa4353fe  ffboot.bin
 7661dadc8211ccaaacf2d2de86c612ae8a1e396a784733abe81887785cb19c88  ffsys.bin
-2cefed938e821830b24cd02dc784eb1dccc61eeabd7f6f0f0220b51641139a52  SHOTPRO/STIJL.BIN
+61b42d89c2903305cf53a94f1e2a492045026520893b8527b4e48087edd8ced1  SHOTPRO/STIJL.BIN
 dddc9cf0160c797b413aca04135c408a5fdd841c0c3c659e85aad316bf2989de  SHOTPRO/RECEPTEN.BIN
-c7e3e9bfeb2a3f5ed101253c69369173dba1dc43e0dee33492cd356c44f6ee6a  SHOTPRO/RECIPES.TXT
+7d6f4d2fb29d01653798a454fc5fd96a94622d930b7a5a072fb7e78fd490497c  SHOTPRO/RECIPES.TXT
 ```
 
 No Fujifilm firmware is included. You build the card from your own official FPUPDATE.DAT 3.82, and you may not share the finished card.
@@ -91,7 +123,7 @@ Everything in the folder `build/` contains firmware by Fujifilm. **Do not share 
 
 You need a Linux computer with Python 3.10 or newer, git and 7-Zip (the command `7z`; on Debian and Ubuntu: `sudo apt install 7zip git python3-venv`). You do **not** need Rust if you use the zip file of the release. Windows (with WSL) and macOS have not been tried. Use a folder without spaces in its path. About 1 GB of disk space.
 
-1. Download `ShortShotPro1-4.4.zip` from the release, not "Source code", and unpack it.
+1. Download `ShortShotPro1-4.5.zip` from the release, not "Source code", and unpack it.
 2. In that folder:
 
 ```sh
@@ -147,7 +179,7 @@ This gives the same cards, byte for byte.
 - `--variant v4rand`: 4:3 with black borders on the display, for if 4:3 does not look right. Tested less.
 - `--only testcards` or `--only ShortShotPro1`.
 
-The source has more switches, such as `SNEL_GEHEUGEN` (faster filling and copying of memory, **off by default** in 4.4). `build.sh` ignores them if you set them yourself, so that everybody gets the tested card.
+The source has more switches, such as `SNEL_GEHEUGEN` (faster filling and copying of memory, **off by default** in 4.5). `build.sh` ignores them if you set them yourself, so that everybody gets the tested card.
 
 ## Folders
 
@@ -155,7 +187,7 @@ Comments and most names in the code are in Dutch.
 
 | Folder | Contents |
 |---|---|
-| `crate/`, `bv/`, `ef/`, `foto/`, `gedeeld/` | code that runs on the camera (Rust): recipes, image sizes, Halation and Grain, effects on photos, shared parts |
+| `crate/`, `bv/`, `ef/`, `foto/`, `formaat/`, `gedeeld/` | code that runs on the camera (Rust): recipes, extra films and the MACRO button; image sizes and 4:3 preview; Halation and Grain; effects on photos and peaking; FORMAT; shared parts |
 | `stijl/` | menu style: code, letters, icons and the scripts that turn them into one file |
 | `bron/`, `py/` | the recipes and the program that converts them |
 | `onze/` | puts everything on one card, on top of rjcalow's project |

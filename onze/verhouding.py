@@ -15,6 +15,8 @@ BLOB2 = {0x1080bb0: (0xea000050, 'h_uitsnede', B), 0x101ec48: (0xe30c637c, 'h_mi
 MOD41 = {0x148c450: (0xe92d4810, 'h_tekst', B), 0x147a440: (0xe52db004, 'h_aantal', B), 0x147fb9c: (0xe3510000, 'h_menumaat', B), 0x1461d9c: (0xebffbf13, 'h_kader', BL), 0x1460a18: (0xebaf8c40, 'h_raster', BL), 0x145f010: (0xe24bd01c, 'h_afmidden', B),
          0x14542a0: (0xe51b113c, 'h_afmaat', B)}
 WAARDE4 = 0x146ef7c + 16                                  # sprongtabel van FUN_0146ef68, punt 4
+import preview as PV
+if PV.AAN: MOD41[0x1454d40] = (0xe3a04040, 'h_mfkader', BL)          # AF-kader bij M op het vergrote beeld (bv/src/preview.rs)
 KNOPEN = ((0x7765a4, 0x7775d4), (0x778d10, 0x776774))       # menuknopen van IMAGE SIZE en hun optielijst (+0x14)
 VELDEN = ((0x142999c, 0x1427574, 'KORT'), (0x14299a0, 0x142ca34, 'LANG'), (0x142bd38, 0x1427574, 'KORT'), (0x142bd3c, 0x142ca34, 'LANG'))
 TEGELVELD, TEGELS = 0x142f330, 0x14275f0                    # tegel in het Q-menu

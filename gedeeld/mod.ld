@@ -4,6 +4,7 @@
   .mod : {
     KEEP(*(.mod_stand))
     . = ALIGN(64);
+    KEEP(*(.mod_stand2))
     KEEP(*(.text.hooks))
     *(.text .text.*)
     CODE_EINDE = .;

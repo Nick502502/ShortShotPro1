@@ -11,5 +11,7 @@ const XP3R: u32 = 0x5233_5058; const XP3V: u32 = 0x5633_5058; const XP3E: u32 = 
 /// Verhoudingen of effecten: loopt = 1 (lezen) of 4 (schrijven).
 #[allow(dead_code)] #[inline(always)] pub unsafe fn verhouding_bezig() -> bool { w(VERHOUDING) == XP3V && matches!(w(VERHOUDING + 0x10), 1 | 4) }
 #[allow(dead_code)] #[inline(always)] pub unsafe fn effecten_bezig() -> bool { w(EFFECTEN) == XP3E && matches!(w(EFFECTEN + 0x10), 1 | 4) }
+/// Pagina Extra, "4:3 preview" (ef/src/main.rs, Stand.preview).
+#[allow(dead_code)] #[inline(always)] pub unsafe fn preview() -> bool { w(EFFECTEN) == XP3E && w(EFFECTEN + 0x4c) != 0 }
 /// Verhoudingen, ook als er een nieuwe kaart is die ze nog moeten lezen.
 #[allow(dead_code)] #[inline(always)] pub unsafe fn verhouding_eerst() -> bool { w(VERHOUDING) == XP3V && (w(VERHOUDING + 0x1c) != 0 || matches!(w(VERHOUDING + 0x10), 1 | 4)) }

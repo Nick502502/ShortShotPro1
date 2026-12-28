@@ -12,8 +12,13 @@ mod anderen;
 mod bestand;
 mod kaart;
 mod menu;
+#[cfg(feature = "preview")]
+mod preview;
 
-core::arch::global_asm!(concat!(include_str!("../../gedeeld/roep.s"), include_str!("hooks.s")), options(raw));
+#[cfg(not(feature = "preview"))]
+core::arch::global_asm!(concat!(".equ PREVIEW, 0\n", include_str!("../../gedeeld/roep.s"), include_str!("hooks.s")), options(raw));
+#[cfg(feature = "preview")]
+core::arch::global_asm!(concat!(".equ PREVIEW, 1\n", include_str!("../../gedeeld/roep.s"), include_str!("hooks.s")), options(raw));
 
 /// Statusblok op 0x1b000; van buiten af te lezen.
 #[repr(C, align(64))]

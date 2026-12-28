@@ -53,10 +53,12 @@ def klasse(Recepten):
                 if off != 27: assert w(self.sym['TITELS'] + 4 * i)[0] == r6[1]
                 t = fw.word(CM.CONV_PTRS + 4 * param); p = 0; stock = {}
                 while (x := fw.word(lijst + 8 * p)) != 0x7ffffffe: stock[fw.word(t + 12 * x)] = (fw.word(r6[5] + 4 * p), fw.word(r6[4] + 4 * p)); p += 1
-                nr = {30: KLEUR, 31: SCHERPTE}.get(off, {v: 2 - v for v in range(-2, 3)} if off in (32, 33) else {v: v + 2 for v in range(-2, 3)} if off == 34 else None)
+                nr = {30: KLEUR, 31: SCHERPTE}.get(off, {v: 2 - v for v in range(-2, 3)} if off in (32, 33) else {v: v + 2 for v in range(-2, 3)} if off == 34 else None); tel -= off == 34 and nc == 7; tel -= 9 * (off == 24 and nc == 21)          # Off (onze/ruisuit.py); de extra films (onze/films.py)
                 for k, v in enumerate(codes):
                     if v == 0x7f: assert k == 0; continue
                     if off == 24 and v == 13: assert eigen(L[k]) and eigen(B[k]); continue
+                    if off == 24 and 0x21 <= v <= 0x29: assert eigen(L[k]) and eigen(B[k]); tel += 1; continue
+                    if off == 34 and v == -3: assert L[k] == 0x2d2 and eigen(B[k]); tel += 1; continue
                     s = nr[v] if nr else v; assert s in stock, (off, v)
                     if off != 27: assert (L[k], B[k]) == stock[s], (off, v, hex(L[k]), hex(B[k]))
                     tel += 1

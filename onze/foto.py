@@ -9,7 +9,8 @@ H = os.path.dirname(os.path.abspath(__file__)) + '/'
 AAN = os.environ.get('EFFECT_FOTO', '1') != '0'
 KERNEN = int(os.environ.get('EFFECT_KERNEN', '1')); assert KERNEN in (1, 2)
 RECEPT = AAN and os.environ.get('RECEPT_EFFECT', '1') != '0' and os.environ.get('RECEPT_BEWERK', '1') != '0'          # de velden bestaan pas met recepten bewerken (onze/bewerken.py)
-KENMERK = ['recept'] * RECEPT + ['snelkorrel'] * (os.environ.get('SNEL_KORREL', '1') != '0')          # snelkorrel:
+PEAK = AAN and os.environ.get('PEAK_ROOD', '1') != '0'
+KENMERK = ['recept'] * RECEPT + ['snelkorrel'] * (os.environ.get('SNEL_KORREL', '1') != '0') + ['peak'] * PEAK          # snelkorrel:; peak:
 B = 0xea000000
 LIJST = (0x108d13c, 0xe0854108, 'h_lijst')                  # processlijsten: volgende stap (add r4, r5, r8, lsl #2)
 TOETS = (0x859a78, 0xe28db00c, 'h_toets')                   # toetsenpost FUN_00859a74, tweede instructie (add fp, sp, #0xc)
@@ -34,7 +35,9 @@ def menu_klasse(Pagina):
             super().write(L, asm, bl); s = self.ef.sym; i = 0
             while struct.unpack_from('<I', L, self.REC + 24 * i)[0] != RIJ: i += 1; assert i < 8
             assert struct.unpack_from('<2I', L, self.REC + 24 * i + 16) == (s['EF_LABELS'],) * 2; struct.pack_into('<2I', L, self.REC + 24 * i + 16, *(s['EF_LABELS2'],) * 2)
-            m = self.REC + 24 * (i + 1) + 3 * i; assert bytes(L[m:m + 3]) == bytes([3, 3, CM.POPUP_TOP[3]]); L[m:m + 3] = bytes([2, 2, CM.POPUP_TOP[2]])
+            n = i + 1
+            while struct.unpack_from('<I', L, self.REC + 24 * n)[0] in (0x54, 0x55, 0x56): n += 1          # rijen van onze/peak.py en onze/preview.py erachter
+            m = self.REC + 24 * n + 3 * i; assert bytes(L[m:m + 3]) == bytes([3, 3, CM.POPUP_TOP[3]]); L[m:m + 3] = bytes([2, 2, CM.POPUP_TOP[2]])
     return MetFoto
 
 

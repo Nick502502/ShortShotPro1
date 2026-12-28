@@ -1,0 +1,20 @@
+[package]
+name = "xp1formaat"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+description = "FORMAT in de camera behoudt de mod: blok achter in STIJL.BIN voor de X-Pro 1 (ARM-modus, soft-float)"
+
+[[bin]]
+name = "xp1formaat"
+path = "src/main.rs"
+test = false
+bench = false
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[workspace]

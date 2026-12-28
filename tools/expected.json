@@ -1,15 +1,15 @@
 {
- "version": "4.4",
+ "version": "4.5",
  "cards": {
   "ShortShotPro1": {
    "files": {
-    "ffboot.bin": "2f8790f1ab4dd7a5a9c60de64c737a7063dce907d2ba4de1b4ba250e9f610760",
+    "ffboot.bin": "59a8e105acb6ac6d49aea0317fbfcd5bd3ca58d12b153d2f1e3b85daaa4353fe",
     "ffsys.bin": "7661dadc8211ccaaacf2d2de86c612ae8a1e396a784733abe81887785cb19c88",
-    "SHOTPRO/STIJL.BIN": "2cefed938e821830b24cd02dc784eb1dccc61eeabd7f6f0f0220b51641139a52",
+    "SHOTPRO/STIJL.BIN": "61b42d89c2903305cf53a94f1e2a492045026520893b8527b4e48087edd8ced1",
     "SHOTPRO/RECEPTEN.BIN": "dddc9cf0160c797b413aca04135c408a5fdd841c0c3c659e85aad316bf2989de",
-    "SHOTPRO/RECIPES.TXT": "c7e3e9bfeb2a3f5ed101253c69369173dba1dc43e0dee33492cd356c44f6ee6a"
+    "SHOTPRO/RECIPES.TXT": "7d6f4d2fb29d01653798a454fc5fd96a94622d930b7a5a072fb7e78fd490497c"
    },
-   "loader": "eb232833d4beb5a69728a3a055954a67a8dee9c9c65ba06ac38591a2abefcbcd",
+   "loader": "d454f018254091bee40778e8d50fe1514eb124092a7b300ceb9c2b1fdca12ab2",
    "stub": "ad20ac5aca1e2656e58ee40a51940179dd440e042628ecfa66069cf8f62d6e46"
   },
   "1-start-marker": {

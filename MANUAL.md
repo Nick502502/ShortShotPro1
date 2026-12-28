@@ -1,6 +1,6 @@
 # Manual
 
-**Read the warning in [README.md](README.md) first: this is barely tested on real cameras.** One tester reports that an earlier preview build of 4.4 starts and takes normal photos. The build in this release is a slightly different one. It has not run on a real camera yet, and in the emulator it went through a limited set of tests only, not the complete set.
+**Read the warning in [README.md](README.md) first: this is barely tested on real cameras.** One tester reports that an earlier preview build of 4.4 starts and takes normal photos. This release, 4.5, has not run on a real camera yet. Everything new in it has only been tried in an emulator, without a complete test round on this exact card (see "Testing" in the README).
 
 The order is: prepare, four test cards, and only then ShortShotPro1. **Stop at every result that is not in the tables below**, and report it.
 
@@ -9,7 +9,8 @@ The order is: prepare, four test cards, and only then ShortShotPro1. **Stop at e
 - Never put `FPUPDATE.DAT` on a card, and never switch on with **DISP/BACK** held down. That is Fujifilm's update mode.
 - If the camera ever mentions an update: do not confirm, switch off, take the battery out.
 - Never use a card or file from somebody else.
-- Do not format a start card in the camera: that removes the start files.
+- Do not format test cards 1 to 4 in the camera: that removes the start files. For ShortShotPro1 itself, see "Formatting the card" below.
+- Never mix `ffboot.bin` and `STIJL.BIN` of two versions. Always replace both.
 - Do not take the card out while the camera is on.
 
 ## Preparing
@@ -114,7 +115,9 @@ Fills the memory that ShortShotPro1 wants to use with a pattern, and keeps check
 
 ## ShortShotPro1
 
-Only after the four test cards. Copy the contents of `build/cards/ShortShotPro1`: `ffboot.bin`, `ffsys.bin` and the folder `SHOTPRO`. Start from the card as above. It works if the menu has a page **Extra** (tab with three sliders).
+Only after the four test cards. Copy the contents of `build/cards/ShortShotPro1`: `ffboot.bin`, `ffsys.bin` and the folder `SHOTPRO`. Start from the card as above. It works if the menu has a page **Extra** (tab with three sliders). In 4.5 that page has seven lines, from Halation to Recipes.
+
+**Coming from 4.4?** The test cards are the same, and card 4 also covers the memory that 4.5 adds: if all four were good, you need not repeat them. Copy your own `SHOTPRO/RECEPTEN.BIN` to the computer first. Then replace **both** `ffboot.bin` and `STIJL.BIN`, put your `RECEPTEN.BIN` back, and take the battery out for ten seconds before you start.
 
 ### Recipes
 
@@ -126,6 +129,52 @@ Only after the four test cards. Copy the contents of `build/cards/ShortShotPro1`
 - "Not saved on card": your change lasts until you switch off.
 - The list is in `SHOTPRO/RECEPTEN.BIN`, a copy in `RECEPTEN.BAK`. If the first is damaged, the camera uses the copy; without both, the 15 built-in recipes.
 - The supplied recipes are test settings, not finished looks. To make a list on the computer, edit `RECIPES.TXT` (the rules are at the top) and run `python3 py/recept.py maak RECIPES.TXT RECEPTEN.BIN`. Putting that file on the card replaces what you changed on the camera. The camera does not read the text file.
+
+### Film simulations
+
+Six more, at the bottom of FILM SIMULATION: **Classic Neg., Nostalgic Neg., Eterna, Bleach Bypass, Reala Ace** and **Acros** (also +Ye, +R, +G). Also in the Q menu, FILM SIMULATION BKT, RAW CONVERSION and recipes (`film = classic neg`). Some lists use short names.
+
+- They are approximations based on measurements, not copies of Fujifilm's. Classic Neg. differs most. Acros has no built-in grain; you can add Grain on the page Extra.
+- Without the card the camera is on PROVIA or, for Acros, on MONOCHROME with the same filter.
+- Not known yet: how they look in a real photo. First test: tripod, daylight, RAW+JPEG, PROVIA and then each film of the same subject.
+
+### NOISE REDUCTION Off
+
+The sixth line of NOISE REDUCTION, below -2. In the Q menu: one click past -2. In recipes: `noise reduction = off`. Not in Movie and Panorama. EXIF says -2. A RAF taken with Off is converted with Off as long as NOISE REDUCTION in RAW CONVERSION stays at -2. Not known yet: how the noise looks. Compare -2 and Off at ISO 6400, 1600 and 200.
+
+### Manual focus
+
+- **Red peaking:** focus switch on M, MF ASSIST on FOCUS PEAK HIGHLIGHT. On the page Extra, choose **Peaking color** (White, Red; starts as Red) and **Peaking strength** (Low, High). It works on the LCD and in the electronic viewfinder, disappears on a half press and never ends up in the photo. Movies and HDMI keep the white peaking. If red flickers in bright light, choose White and report it. With a lot of noise, High can mark parts that are not sharp: use Low.
+- **Magnifier in the optical viewfinder:** hold the command dial. The electronic viewfinder shows the magnifier until you let go. A short press leaves it on, as before. A half press always takes you back. Holding the dial no longer switches MF ASSIST in the optical viewfinder.
+- **Contrast bar in the optical viewfinder:** with MF ASSIST on FOCUS PEAK HIGHLIGHT, a bar appears under the AF frame. Turn past the sharpest point and back: green means you are there again. The first time it stays white, because the camera does not know the highest point yet. A half press starts over. MF ASSIST on STANDARD: no bar. Treat it as a hint; the magnifier is the real check.
+
+### Lenses without contacts
+
+Set SHOOT WITHOUT LENS to ON. In MOUNT ADAPTOR SETTING, **Lens 5** and **Lens 6** now also offer Distortion correction, Color shading correction and Peripheral illumination correction, each lens with its own values. Lens 1 to 4 are as before. Not known yet: how strong each step is in a real photo. A metal adapter that touches the contacts may be seen differently; then the lines stay grey.
+
+### Exposure compensation in M with AUTO ISO
+
+Fixed shutter speed, fixed aperture, ISO on one of the AUTO settings: the exposure compensation dial now shifts only the ISO, 1/3 stop per click. The scale shows your correction instead of the meter reading, so it does not warn you when the ISO is already at its limit. With a fixed ISO, and in B, nothing changes. Not known yet: the real exposure.
+
+### MACRO button
+
+Hold it for a second and a half for a list of 16 choices, including Recipes. Or use the third line of FUNCTION (Fn) SETTING. After that, a short press does what you chose; it starts as MACRO. The macro strip now opens when you release the button. The choice is stored in `SHOTPRO/FNKNOP.BIN`, with a copy in `FNKNOP.BAK`.
+
+### 4:3 preview
+
+Page Extra, **4:3 preview** (Off, On; starts as Off). The live view fills the whole LCD. With 3:2, arrows show that the photo continues left and right; with 16:9, 1:1 and XPan, lines show where it ends. The photo itself does not change. Not in the viewfinders, movies, panorama or multiple exposure. First check that L 4:3 looks right with this option Off: both use the same display size.
+
+### Formatting the card
+
+On a card of 4 to 32 GB, FORMAT can keep ShortShotPro1. Read the second line of the question:
+
+| The display says | OK does |
+|---|---|
+| Erases photos, keeps mod | erases the photos; the firmware, recipes and settings stay |
+| Cannot keep mod: all erased | erases everything. Choose Cancel and copy the folder `SHOTPRO` to a computer first |
+| Erase all data | erases everything: no ShortShotPro1 on this card, or `STIJL.BIN` was not loaded |
+
+Other files on the card are always erased. Do not switch off or take the card out until the FORMAT screen is gone. If the power fails, the normal firmware starts and you copy the files again on a computer. Not known yet: whether a real camera starts from a card restored this way. Try it first with a card without important photos.
 
 ### Halation and Grain
 
@@ -145,7 +194,7 @@ Press DISP/BACK until you see CUSTOM. Choose what it shows in DISP. CUSTOM SETTI
 
 ## Back to normal
 
-1. Set FILM SIMULATION to a normal one first (for example PROVIA): the normal firmware does not know Classic Chrome. Set Recipes to Off.
+1. Set FILM SIMULATION to a normal one first (for example PROVIA): the normal firmware does not know Classic Chrome. If you forget it with one of the six new films, the camera is on PROVIA or MONOCHROME by itself. Set Recipes to Off.
 2. Switch off, take the battery and the card out, wait ten seconds, put the battery in, switch on.
 3. Take a photo: it says Ver3.82 again. Ver3.89: the battery was out too briefly, wait a minute.
 
@@ -153,11 +202,12 @@ ShortShotPro1 writes nothing to the camera's permanent memory. The camera itself
 
 ## If something goes wrong
 
-- Normal Fujifilm menus instead of the thin ones, and no Halation or Grain: `STIJL.BIN` is missing, damaged or from another build. `ffboot.bin` and `STIJL.BIN` belong together.
+- Normal Fujifilm menus instead of the thin ones, and no Halation, Grain or extra films: `STIJL.BIN` is missing, damaged or from another build. `ffboot.bin` and `STIJL.BIN` belong together.
 - A damaged card can make the start take half a minute longer.
-- The camera hangs and does not switch off: battery out, wait ten seconds, start again. The normal firmware 3.82 can very rarely freeze on a half press; ShortShotPro1 repairs that. We found it in the code and in the emulator and do not know whether a real camera does it. With a screen on the HDMI output the same bug is still there. Write down when it happened.
+- The camera hangs and does not switch off: battery out, wait ten seconds, start again. The normal firmware 3.82 can very rarely freeze on a half press; ShortShotPro1 repairs that. We found it in the code and in the emulator and do not know whether a real camera does it. With a screen on the HDMI output we could not trigger it in normal use; the repair covers that too, as a precaution. Write down when it happened.
 - PROTECTED CARD: the lock on the SD card is on.
-- The card was formatted in the camera: copy the files again on the computer.
+- Card error after FORMAT: the card did not return what was written to it. Format once more without switching off, or use another card.
+- The normal firmware starts after FORMAT: copy the files again on the computer.
 
 ## What to report
 

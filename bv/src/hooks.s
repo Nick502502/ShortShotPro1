@@ -232,12 +232,33 @@ h_afmaat:
     bl    af_maat
     mov   sp, r4
     cmp   r0, #0
+    .if PREVIEW
+    lsrne r5, r0, #16
+    uxthne r0, r0
+    .else
     movne r5, #720
     movne r0, #480
+    .endif
     strne r0, [sp]
     pop   {r0-r4, r12, lr}
     ldr   r1, [fp, #-0x13c]
     ldr   pc, =0x14542a4
+    .if PREVIEW
+@ 0x1454d40 (mov r4, #0x40) in FUN_014536b8: AF-kader bij scherpstelling M en bij keuze uit meer velden, vaste plaats en maat voor 640x426; r5 = hoogte, r4 = breedte, hoek op [fp-0x50] en [fp-0x54]
+    .global h_mfkader
+h_mfkader:
+    push  {r0-r3, r12, lr}
+    mov   r0, fp
+    mov   r4, sp
+    bic   sp, sp, #7
+    bl    mf_kader
+    mov   sp, r4
+    cmp   r0, #0
+    moveq r4, #0x40
+    movne r4, #72
+    movne r5, #47
+    pop   {r0-r3, r12, pc}
+    .endif
 @ 0x7838bc: tweede instructie van FUN_007838b8(wat): de firmware bewaart (0, 2) of herstelt (1, 3) haar instellingen
     .global h_kopie
 h_kopie:

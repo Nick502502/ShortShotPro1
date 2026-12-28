@@ -13,6 +13,8 @@ bench = false
 
 [features]
 foto = []
+peak = ["foto"]
+preview = ["peak"]
 twee = []
 
 [profile.release]

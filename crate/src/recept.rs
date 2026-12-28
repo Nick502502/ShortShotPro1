@@ -36,17 +36,30 @@ pub unsafe fn aantal(a: usize) -> Result<usize, bool> {
 /// Vraagt dit recept een halation of grain? Dan is het niet leeg.
 #[cfg(feature = "bewerk")] unsafe fn effect(a: usize) -> bool { b(a + 42) | b(a + 44) != 0 }
 #[cfg(not(feature = "bewerk"))] unsafe fn effect(_a: usize) -> bool { false }
+#[cfg(feature = "ruisuit")] const RUIS_MIN: i8 = RUIS_UIT;
+#[cfg(not(feature = "ruisuit"))] const RUIS_MIN: i8 = -2;
 fn tussen(v: i8, lo: i8, hi: i8) -> bool { v == LAAT || (v >= lo && v <= hi) }
 
+/// NOISE REDUCTION van een recept. Off = -2 met een 1 op byte 36: een kaart die Off niet kent, neemt dan gewoon -2.
+#[cfg(feature = "ruisuit")] pub const RUIS_UIT: i8 = -3;
+#[cfg(feature = "ruisuit")] pub unsafe fn ruis(a: usize) -> i8 { let v = b(a + 34) as i8; if v == RUIS_UIT { i8::MIN } else if v == -2 && b(a + 36) == 1 { RUIS_UIT } else { v } }          // -3 zelf bestaat niet in een bestand: afgekeurd, zoals altijd
+#[cfg(not(feature = "ruisuit"))] unsafe fn ruis(a: usize) -> i8 { b(a + 34) as i8 }
+/// Film van een recept. De onze: byte 24 = de film van de camera waarop ze steunt, byte 37 = nummer 1 tot 9; een kaart die ze niet kent, neemt dan die film.
+#[cfg(feature = "films")] pub const FILM_C: i8 = crate::film::CODE as i8;
+#[cfg(feature = "films")] pub unsafe fn film(a: usize) -> i8 { let (c, v) = (b(a + 24), b(a + 37)); if v == 0 { if c < 16 || c == LAAT as u8 { c as i8 } else { i8::MIN } } else if v < 10 && crate::film_echt(crate::film::CODE + v) == c { FILM_C + v as i8 } else { i8::MIN } }
 /// Leest en controleert het recept op adres `a`; `films` = bit per opslagcode die deze kaart kent (stock + Classic Chrome).
 pub unsafe fn lees(a: usize, films: u32) -> Option<Recept> {
     if b(a) != 0x52 || b(a + 1) != 1 || b(a + 2) != 1 || b(a + 3) != 0 || b(a + 4) == 0 || !crc_ok(a) { return None; }
     let v = |o: usize| b(a + o) as i8;
-    let r = Recept { film: v(24), dr: v(25), wb: v(26), kelvin: v(27), wbr: v(28), wbb: v(29), kleur: v(30), scherpte: v(31), licht: v(32), schaduw: v(33), ruis: v(34), iso: v(35) };
-    if r.film != LAAT && (r.film < 0 || r.film > 15 || films >> r.film as u32 & 1 == 0) { return None; }
+    #[cfg(feature = "films")] let film = film(a);
+    #[cfg(not(feature = "films"))] let film = v(24);
+    let r = Recept { film, dr: v(25), wb: v(26), kelvin: v(27), wbr: v(28), wbb: v(29), kleur: v(30), scherpte: v(31), licht: v(32), schaduw: v(33), ruis: ruis(a), iso: v(35) };
+    #[cfg(feature = "films")] let onze = r.film > FILM_C && r.film <= FILM_C + 9;
+    #[cfg(not(feature = "films"))] let onze = false;
+    if !onze && r.film != LAAT && (r.film < 0 || r.film > 15 || films >> r.film as u32 & 1 == 0) { return None; }
     if !tussen(r.dr, 0, 3) || !tussen(r.wb, 0, 9) || !tussen(r.kelvin, 0, 30) || !tussen(r.iso, 0, 15) { return None; }
     if r.wbr < -9 || r.wbr > 9 || r.wbb < -9 || r.wbb > 9 { return None; }
-    if !tussen(r.kleur, -2, 2) || !tussen(r.scherpte, -2, 2) || !tussen(r.licht, -2, 2) || !tussen(r.schaduw, -2, 2) || !tussen(r.ruis, -2, 2) { return None; }
+    if !tussen(r.kleur, -2, 2) || !tussen(r.scherpte, -2, 2) || !tussen(r.licht, -2, 2) || !tussen(r.schaduw, -2, 2) || !tussen(r.ruis, RUIS_MIN, 2) { return None; }
     if r.wb == 8 && r.kelvin == LAAT { return None; }
     #[cfg(feature = "bewerk")] if b(a + 42) > 3 || b(a + 44) > 3 { return None; }          // halation en grain: 0 = keep, 1 = weak, 2 = strong, 3 = off
     if r.wb == LAAT && (r.wbr != 0 || r.wbb != 0) { return None; }
@@ -74,6 +87,7 @@ pub fn code(r: &Recept, i: usize) -> Option<u8> {
         6 => f(r.film, r.film as u8),
         7 => f(r.wb, r.wb as u8),
         8 => f(r.iso, 1),
+        #[cfg(feature = "ruisuit")] 9 if r.ruis == RUIS_UIT => Some(crate::ruis::UIT),
         9 => f(r.ruis, r.ruis.wrapping_add(2) as u8),
         11 => f(r.dr, r.dr as u8),
         12 => f(r.licht, 2i8.wrapping_sub(r.licht) as u8),

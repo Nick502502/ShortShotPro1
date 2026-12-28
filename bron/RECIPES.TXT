@@ -3,8 +3,10 @@
 # One block per recipe: [Title], at most 20 characters. "keep", or leaving a line out, = stays as the camera is set.
 # These are test settings, not finished looks. Reggie's Portra: settings as in rjcalow's CC patch.
 #   film:  provia velvia astia classic chrome, proneg std, proneg hi, mono mono+r mono+ye mono+g sepia
+#          classic neg, nostalgic neg, eterna, bleach bypass, reala ace,
+#          acros acros+ye acros+r acros+g
 #   dr:    auto 100 200 400        wb: auto daylight shade fluorescent1/2/3 incandescent underwater kelvin custom
-#   wb red / wb blue: -9..+9 (needs a wb)      color sharpness highlight shadow noise reduction: -2..+2
+#   wb red / wb blue: -9..+9 (needs a wb)      color sharpness highlight shadow noise reduction: -2..+2, noise reduction also off
 #   iso:   200 250 320 400 500 640 800 1000 1250 1600 2000 2500 3200 4000 5000 6400    kelvin: e.g. 5600
 
 [Camera Default]

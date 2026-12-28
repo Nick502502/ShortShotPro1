@@ -22,6 +22,7 @@ static PLEK: [[i16; 3]; 17] = [[0, 424, 432], [0x19, 480, 432], [0xf, 276, 432],
 unsafe fn k3_onderdeel(f: *mut Frame) {
     let e = (*f).r1; if !nieuw() { g!(EL = 0xff); return; }
     g!(EL = e);
+    if e == 0x23 { let n = film_extra(); if n != 0 { (*f).r2 = n; return; } } //@films
     let b = match e {
         0x2a => { if (*f).r2 == 0xfd00_0001 { histogram(); } return; }
         0x16 => K3_LEEG,
@@ -128,8 +129,12 @@ unsafe fn histogram() {
 #[no_mangle]
 pub unsafe extern "C" fn hook_hist(maat: u32) -> u32 { (!matches!(maat & 0xffff, 0x62 | 0x38) && r32(0x142_ca04) == 0x12a_f8f4 && nieuw()) as u32 }
 /// In FUN_0145f570, na het lezen van de filmtabel: Provia heeft een leeg vak (stock toont niets). r4 = film (live +0x128).
+/// Beeldnummer van een extra film (crate/src/film.rs: FILMSTAND op 0x35040, woord 1), 0 = geen. Enkel als de camera op de film staat waarop ze steunt. //@films
+unsafe fn film_extra() -> u32 { if r32(0x35040) == 0x4633_5058 { let (n, c) = (r32(0x35048), live(0x128)); if n != 0 && c == if n < 6 { 0 } else { [7, 9, 8, 10][(n - 6) as usize & 3] } { return r32(0x35044); } } 0 } //@films
 #[no_mangle]
-pub unsafe extern "C" fn hook_provia(f: *mut Frame) { if (*f).r0 == 0 && (*f).r4 == 0 && nieuw() { (*f).r0 = 0xff00_0367; } }
+pub unsafe extern "C" fn hook_provia(f: *mut Frame) {
+    let n = film_extra(); if n != 0 { (*f).r0 = n; return; } //@films
+    if (*f).r0 == 0 && (*f).r4 == 0 && nieuw() { (*f).r0 = 0xff00_0367; } }
 /// In FUN_0145fb68: r2 = witbalans - 1. AUTO (0) toont stock niet.
 #[no_mangle]
 pub unsafe extern "C" fn hook_awb(f: *mut Frame) { if (*f).r2 == 0xffff_ffff && nieuw() { (*f).r2 = 0; g!(AWB = 1); } }

@@ -25,9 +25,14 @@ const fn n(x: u32) -> T { T { n: x } }
 macro_rules! s { ($x:literal) => { { const L: usize = concat!($x, "\0").len(); static X: [u8; L] = rijtje(concat!($x, "\0").as_bytes()); T { s: X.as_ptr() } } }; }
 const fn rijtje<const L: usize>(t: &[u8]) -> [u8; L] { let mut r = [0; L]; let mut i = 0; while i < L { r[i] = t[i]; i += 1; } r }
 
-static FILM: [i8; 12] = [K, 0, 2, 1, 13, 12, 11, 6, 4, 3, 5, 7];
-static FILM_L: [T; 12] = [s!("Keep"), n(0x322), n(0x325), n(0x328), s!("Classic Chrome"), n(0x32b), n(0x32e), n(0x331), n(0x338), n(0x335), n(0x33b), n(0x33e)];
-static FILM_B: [T; 12] = [s!("Keep"), n(0x422), n(0x423), n(0x424), s!("Chrome"), n(0x425), n(0x426), n(0x427), n(0x429), n(0x428), n(0x42a), n(0x42b)];
+#[cfg(not(feature = "films"))] static FILM: [i8; 12] = [K, 0, 2, 1, 13, 12, 11, 6, 4, 3, 5, 7];
+#[cfg(feature = "films")] static FILM: [i8; 21] = [K, 0, 2, 1, 13, 12, 11, 6, 4, 3, 5, 7, 33, 34, 35, 36, 37, 38, 39, 40, 41];          // achteraan de onze (film.rs)
+#[cfg(feature = "films")] static FILM_L: [T; 21] = [s!("Keep"), n(0x322), n(0x325), n(0x328), s!("Classic Chrome"), n(0x32b), n(0x32e), n(0x331), n(0x338), n(0x335), n(0x33b), n(0x33e),
+    s!("Classic Neg."), s!("Nostalgic Neg."), s!("Eterna"), s!("Bleach Bypass"), s!("Reala Ace"), s!("Acros"), s!("Acros+Ye"), s!("Acros+R"), s!("Acros+G")];
+#[cfg(not(feature = "films"))] static FILM_L: [T; 12] = [s!("Keep"), n(0x322), n(0x325), n(0x328), s!("Classic Chrome"), n(0x32b), n(0x32e), n(0x331), n(0x338), n(0x335), n(0x33b), n(0x33e)];
+#[cfg(feature = "films")] static FILM_B: [T; 21] = [s!("Keep"), n(0x422), n(0x423), n(0x424), s!("Chrome"), n(0x425), n(0x426), n(0x427), n(0x429), n(0x428), n(0x42a), n(0x42b),
+    s!("Cl. Neg"), s!("Nostalgic"), s!("Eterna"), s!("Bleach"), s!("Reala"), s!("Acros"), s!("Acros Ye"), s!("Acros R"), s!("Acros G")];
+#[cfg(not(feature = "films"))] static FILM_B: [T; 12] = [s!("Keep"), n(0x422), n(0x423), n(0x424), s!("Chrome"), n(0x425), n(0x426), n(0x427), n(0x429), n(0x428), n(0x42a), n(0x42b)];
 static EFFECT: [i8; 4] = [0, 3, 1, 2];
 static EFFECT_T: [T; 4] = [s!("Keep"), s!("Off"), s!("Weak"), s!("Strong")];
 static DR: [i8; 5] = [K, 0, 1, 2, 3];
@@ -53,8 +58,11 @@ static LICHT_L: [T; 6] = [s!("Keep"), n(0x2af), n(0x2b1), n(0x2b3), n(0x2b5), n(
 static LICHT_B: [T; 6] = [s!("Keep"), n(0x44a), n(0x44b), n(0x44c), n(0x44d), n(0x44e)];
 static SCHAD_L: [T; 6] = [s!("Keep"), n(0x2ba), n(0x2bc), n(0x2be), n(0x2c0), n(0x2c2)];
 static SCHAD_B: [T; 6] = [s!("Keep"), n(0x450), n(0x451), n(0x452), n(0x453), n(0x454)];
-static RUIS_L: [T; 6] = [s!("Keep"), n(0x2c5), n(0x2c7), n(0x2c9), n(0x2cb), n(0x2cd)];
-static RUIS_B: [T; 6] = [s!("Keep"), n(0x456), n(0x457), n(0x458), n(0x459), n(0x45a)];
+#[cfg(not(feature = "ruisuit"))] static RUIS_L: [T; 6] = [s!("Keep"), n(0x2c5), n(0x2c7), n(0x2c9), n(0x2cb), n(0x2cd)];
+#[cfg(feature = "ruisuit")] static RUIS_L: [T; 7] = [s!("Keep"), n(0x2c5), n(0x2c7), n(0x2c9), n(0x2cb), n(0x2cd), n(0x2d2)];
+#[cfg(not(feature = "ruisuit"))] static RUIS_B: [T; 6] = [s!("Keep"), n(0x456), n(0x457), n(0x458), n(0x459), n(0x45a)];
+#[cfg(feature = "ruisuit")] static RUIS_B: [T; 7] = [s!("Keep"), n(0x456), n(0x457), n(0x458), n(0x459), n(0x45a), s!("Off")];
+#[cfg(feature = "ruisuit")] static RUIS_C: [i8; 7] = [K, 2, 1, 0, -1, -2, recept::RUIS_UIT];          // Off, zie recept.rs
 static VRAAG: [i8; 2] = [0, 1];
 static NAAM_C: [i8; NTEKENS] = [0; NTEKENS];
 /// Letters voor een naam, in de volgorde van de lijst; LETTERS en LETTER_T vult blad_begin.
@@ -85,7 +93,8 @@ static VELDEN: [Veld; RIJEN] = [
     Veld { off: 31, codes: &STAP, lijst: &SCHERP_L, blad: &SCHERP_B },
     Veld { off: 32, codes: &STAP, lijst: &LICHT_L, blad: &LICHT_B },
     Veld { off: 33, codes: &STAP, lijst: &SCHAD_L, blad: &SCHAD_B },
-    Veld { off: 34, codes: &STAP, lijst: &RUIS_L, blad: &RUIS_B },
+    #[cfg(not(feature = "ruisuit"))] Veld { off: 34, codes: &STAP, lijst: &RUIS_L, blad: &RUIS_B },
+    #[cfg(feature = "ruisuit")] Veld { off: 34, codes: &RUIS_C, lijst: &RUIS_L, blad: &RUIS_B },
     Veld { off: 0, codes: &NAAM_C, lijst: &[], blad: &[] },
     Veld { off: 0, codes: &VRAAG, lijst: &KOPIE_L, blad: &[] },
     Veld { off: 0, codes: &VRAAG, lijst: &WIS_L, blad: &[] },
@@ -114,6 +123,8 @@ const PAGINAS: usize = 0x142_ce90;       // {aantal, 6 x {rijen, 7 x {rij, vlag}
 const PAG_N: usize = 1 + 3 * 15;
 static mut PAG_CAMERA: [u8; PAG_N] = [0; PAG_N];
 static mut PAG_ONS: bool = false;
+/// Staat de schermmodule (0x41) in het geheugen? De camera laadt haar pas als iets haar adressen aanraakt; ook lezen telt. Te vroeg aanraken schuift heel het opstarten op.
+#[cfg(feature = "films")] pub static mut MODULE: bool = false;
 
 /// Staat het blad (STIJL.BIN) klaar in het geheugen? Wijzigt enkel in ronde_ver, dus nooit terwijl er een menu open staat.
 #[export_name = "BLAD_VER"] pub static mut VER: bool = false;
@@ -155,6 +166,7 @@ pub unsafe extern "C" fn blad_begin() {
         crate::KNOOP2[5] = addr_of!(LIJST) as u32; static EDIT: &[u8; 13] = b"Edit recipes\0";
         let rij: [u32; 6] = [0x4f, EDIT.as_ptr() as u32, 0xff00_07c6, 0, 0, addr_of!(crate::LABELS) as u32]; kopie(0x14b_b000 + 24 * 0x4f, rij.as_ptr() as usize, 24);          // rijtabel van het opnamemenu (kopie van cc_menu.py): vrije rij
     }
+    #[cfg(feature = "films")] { MODULE = true; if ver() { crate::film::aan(true); } }          // de module kan later dan STIJL.BIN geladen worden
 }
 /// Welke bladzijden toont scherm 0x15: die van ons of die van CUSTOM 1-7? Loopt bij elke stap in een menu, voor er getekend wordt.
 unsafe fn paginas(ons: bool) {
@@ -186,8 +198,12 @@ static mut HUIDIG_SHIFT: [i8; 2] = [0; 2];
 static mut HUIDIG_KEUZE: Keuze = crate::GEEN;
 
 #[inline(always)] unsafe fn werk() -> usize { addr_of_mut!(WERK) as usize }
-unsafe fn zet(o: usize, v: i8) { w8(werk() + o, v as u8); }
-unsafe fn lees(o: usize) -> i8 { b(werk() + o) as i8 }
+unsafe fn zet(o: usize, v: i8) {
+    #[cfg(feature = "ruisuit")] if o == 34 { let uit = v == recept::RUIS_UIT; w8(werk() + 36, uit as u8); return w8(werk() + 34, if uit { -2 } else { v } as u8); }
+    #[cfg(feature = "films")] if o == 24 { let x = v as u8 & 15; let onze = v > recept::FILM_C && v != K; w8(werk() + 37, if onze { x } else { 0 }); return w8(werk() + 24, if onze { crate::film_echt(v as u8) } else { v as u8 }); }
+    w8(werk() + o, v as u8);
+}
+unsafe fn lees(o: usize) -> i8 { #[cfg(feature = "films")] if o == 24 { return recept::film(werk()); } #[cfg(feature = "ruisuit")] if o == 34 { return recept::ruis(werk()); } b(werk() + o) as i8 }
 unsafe fn som(a: usize) { let c = recept::crc(a, 60); write_volatile((a + 60) as *mut u32, c); }
 /// Aantal rijen met recepten, OFF inbegrepen (de rij NEW RECIPE niet).
 #[inline(always)] unsafe fn vol() -> usize { st!(rijen) as usize }
@@ -210,11 +226,12 @@ unsafe fn vul_huidig() {
     i = 24; while i < 36 { if i != 28 && i != 29 { zet(i, K); } i += 1; }
     let terug = |t: &[u8; 5], c: u8| { let mut i = 0; while i < 5 { if t[i] == c { return i as i8 - 2; } i += 1; } 0 };
     let h = |i: usize| read_volatile(addr_of!(HUIDIG[i]));
+    #[cfg(feature = "films")] if h(6) > crate::film::CODE { zet(24, h(6) as i8); }
     if h(6) < 16 && st!(films) >> h(6) & 1 != 0 { zet(24, h(6) as i8); }
     if h(11) < 4 { zet(25, h(11) as i8); }
     if h(7) < 10 { zet(26, h(7) as i8); zet(28, HUIDIG_SHIFT[0]); zet(29, HUIDIG_SHIFT[1]); if h(7) == 8 { zet(27, if h(1) < 31 { h(1) as i8 } else { 8 }); } }
     zet(30, terug(&recept::KLEUR, h(0))); zet(31, terug(&recept::SCHERPTE, h(2)));
-    zet(32, 2 - h(12) as i8); zet(33, 2 - h(4) as i8); zet(34, h(9) as i8 - 2);
+    zet(32, 2 - h(12) as i8); zet(33, 2 - h(4) as i8); #[cfg(not(feature = "ruisuit"))] zet(34, h(9) as i8 - 2); #[cfg(feature = "ruisuit")] zet(34, if h(9) == crate::ruis::UIT { recept::RUIS_UIT } else { h(9) as i8 - 2 });
     if h(8) != 0 && h(5) < 16 { zet(35, h(5) as i8); }                // automatische ISO bestaat niet in een recept: blijft wat de camera heeft
     if r32(0xd000) == 0x4533_5058 { let e = |v: u32| match v { 1 => 1, 2 => 2, _ => 3 }; zet(42, e(r32(0xd008))); zet(44, e(r32(0xd00c))); }
     som(werk());

@@ -24,6 +24,9 @@ KAARTEN = {   # naam: menustijl erbij?  Alle andere delen zitten in allebei; v4b
     'v4': True, 'v4basis': False,
     'v4rand': True}             # zoals v4, maar 4:3 met zwarte randen op het scherm (reserve als de beeldchip 720x480 niet aankan)
 FN_RECEPTEN = os.environ.get('FN_RECEPTEN', '1') != '0'      # snelknop: Fn opent RECIPES (onze/fnknop.py); FN_RECEPTEN=0 ./bouw.sh = byte-gelijk aan de kaart zonder snelknop
+MACRO_KNOP = os.environ.get('MACRO_KNOP', '1') != '0'      # MACRO-toets als extra Fn-knop (onze/macroknop.py); MACRO_KNOP=0 ./bouw.sh = byte-gelijk aan zonder
+RUIS_UIT = os.environ.get('RUIS_UIT', '1') != '0'      # NOISE REDUCTION Off (onze/ruisuit.py); RUIS_UIT=0 ./bouw.sh = byte-gelijk aan zonder
+FILMS_EXTRA = RUIS_UIT and os.environ.get('FILMS_EXTRA', '1') != '0'      # extra filmsimulaties (onze/films.py); FILMS_EXTRA=0 ./bouw.sh = byte-gelijk aan zonder
 MET_VERHOUDING = {'v4': True, 'v4basis': True, 'v4rand': False}      # onze/verhouding.py; waarde: 4:3 beeldvullend op het scherm
 BEWERK = os.environ.get('RECEPT_BEWERK', '1') != '0'           # recepten bewerken op de camera (onze/bewerken.py); 0 = kaart byte-gelijk aan die zonder
 VOORC = BEWERK and os.environ.get('RECEPT_C', '1') != '0'         # onze lijst in plaats van CUSTOM 1-7 in opnamemenu en Q (onze/voorcustom.py); 0 = byte-gelijk aan zonder
@@ -144,15 +147,33 @@ def bouw(naam, uit, bank, stijlmap=None):
     rec.samen = True
     if FN_RECEPTEN and rec.samen:
         import fnknop; extra.append(fnknop.FnKnop(rec))
+    if MACRO_KNOP and rec.samen:
+        import macroknop; extra.append(macroknop.MacroKnop(rec, FN_RECEPTEN))
+    if RUIS_UIT and rec.samen:
+        import ruisuit; extra.append(ruisuit.RuisUit(rec))
     vh = VH.Verhouding(MET_VERHOUDING[naam]) if naam in MET_VERHOUDING else None
     if vh: extra.append(vh)
     os.environ.setdefault('HALF_HERSTEL', '1')          # standaard aan (halfherstel.py zelf kijkt of er precies 1 staat); HALF_HERSTEL=0: byte-gelijk aan de kaart zonder
+    os.environ.setdefault('HALF_HERSTEL_HDMI', '1')          # standaard aan; HALF_HERSTEL_HDMI=0: byte-gelijk aan V4.4
     import halfherstel as HH
     if HH.AAN and rec.samen: extra.append(HH.HalfHerstel())          # vastloper van stock 3.82 bij half indrukken; nooit op kaart v42
+    if HH.AAN_HDMI and rec.samen: extra.append(HH.HalfHerstelHdmi())          # dezelfde fout in de schermpuls voor HDMI
+    import evm as EV
+    if EV.AAN and rec.samen: extra.append(EV.EvInM())          # belichtingscorrectie werkt in M met AUTO ISO (EV_IN_M, standaard aan;)
+    import zoekermf as ZM
+    if ZM.AAN and rec.samen: extra.append(ZM.ZoekerMf())          # scherpstellen in de optische zoeker: wiel vasthouden = loep, en een contrastbalk (ZOEKER_MF, standaard aan;)
+    import lenskaal as LK
+    if LK.AAN and rec.samen: extra.append(LK.LensKaal())          # lenscorrecties van LENS 5 en 6 met een kale adapter (LENS_KAAL, standaard aan;)
     st = ST.Stijl(stijlmap) if metstijl else None
     if bewerk: a, n = rec.hang_aan(st); print("receptenblad", hex(a), n, "bytes in STIJL.BIN" if st else "bytes, niet op deze kaart")          # voor de starter zijn lengte en controlegetal van STIJL.BIN overneemt
     import foto as FO
     if ef and st and FO.AAN: ef.blok, n, _ = FO.hang_aan(st); print('foto', hex(ef.blok), n, 'bytes in STIJL.BIN, kernen', FO.KERNEN)          # na het receptenblad, voor de starter zijn lengte en controlegetal van STIJL.BIN overneemt
+    import formaat as FM
+    if FM.AAN and rec.samen and st: a, n = FM.hang_aan(st); extra.append(FM.Formaat(a)); print('formaat', hex(a), n, 'bytes in STIJL.BIN')          # FORMAT behoudt de mod (FORMAT_HOUDT, standaard aan;)
+    gezien = lambda: True
+    if FILMS_EXTRA and bewerk and st:
+        import films as FX; w = next(p for p in extra if isinstance(p, WeergaveFilm)); extra.append(FX.Films(rec, w)); gezien = FX.verbind([k.base, *k.extensions, *extra], rec)
+        ruim = [FX.verhuis(p) for p in extra if type(p).__name__ == 'ZoekerMf']
     if metstijl: extra.append(st)
     k = Card(k.base, k.extensions + extra, look); k.keur = os.environ.get('FW_KEUR', '1') != '0'
     if pak.AAN: k.pak = pak.pak          # lader kleiner ingepakt; uitgepakt dezelfde bytes
@@ -164,8 +185,10 @@ def bouw(naam, uit, bank, stijlmap=None):
     for a, b, w, t in GK.GEBIEDEN[:1]: assert e['filler'][1] <= b
     G.gebied(0x9000, e['filler'][1] - 0x9000, 'kaartmotor', 'kaartmotor, tabellen en kleine delen')
     G.gebied(rec.basis, len(rec.blob), 'recepten', 'receptencode')
+    if any(type(p).__name__ == 'Films' for p in extra): G.gebied(FX.TAB[0], FX.TAB[1] - FX.TAB[0], 'films', 'tabellen van de extra films'); [G.gebied(FX.RUIM[0], n(), 'films', 'code van onze/zoekermf.py, verhuisd uit het gebied van de kaartmotor') for n in ruim]
     G.gebied(0x14bb000, 0xb00, 'menupagina', 'menutabellen')
     if vh: G.gebied(vh.basis, len(vh.blob), 'verhouding', 'code 4:3 en XPan')
+    if ef and EF.PK.AAN: G.gebied(EF.PK.BUF[0], EF.PK.BUF[1] - EF.PK.BUF[0], 'peaking', 'werkgeheugen')
     if ef: G.gebied(ef.basis, len(ef.blob), 'effecten', 'code halation en korrel'); G.gebied(EF.WERK[0], EF.WERK[1] - EF.WERK[0], 'effecten', 'werkgeheugen halation en korrel')
     if metstijl:
         G.gebied(ST.GEBIED[0], len(st.blob), 'stijlstarter', 'starter'); G.gebied(st.basis, len(st.bestand), 'menustijl', 'STIJL.BIN')
@@ -176,8 +199,9 @@ def bouw(naam, uit, bank, stijlmap=None):
         for w in list(p.markers()) + [x for ws in p.module_words().values() for x in ws] + list(p.blob2_words()): G.haak(w[0], w[1], w[2], getattr(p, 'wie', type(p).__name__))
     for a, o, n in ((KM.SITE_INIT, KM.BLX_R3, bl(KM.SITE_INIT, e['hook_init'])), (KM.SITE_B2, bl(KM.SITE_B2, KM.START_B2), bl(KM.SITE_B2, e['hook_b2'])), *chain.MARKER): G.haak(a, o, n, 'kaartmotor')
     for (a, f), h in zip([*hooks.DB_SITES, (hooks.SITE_LANG, hooks.FN_LANG)], [*info['cc']['hook_db'], info['cc']['hook_lang']]): G.haak(a, bl(a, f), bl(a, h), 'kaartmotor')
-    G.keur()
+    G.keur(); assert gezien(), 'extra films: een instructie van een ander deel niet gevonden'
 
+    if FM.AAN and rec.samen and st: FM.staart(files)
     b = files['ffboot.bin']; assert len(b) < 65535, f'ffboot.bin te groot: {len(b)}'
     m = b.find(struct.pack('<I', 0x4e494843)) - 0x14
     _, off, n, groot, crc = struct.unpack_from('<5I', b, m)
@@ -186,7 +210,7 @@ def bouw(naam, uit, bank, stijlmap=None):
     if metstijl:                                   # de starter moet precies bij dit STIJL.BIN horen
         assert f'TABS=[' + ','.join(map(hex, RC.TABS)) + ']' in open(H + '../stijl/py/gvffkunst.py').read()
         assert struct.unpack_from('<2I', L, ST.GEBIED[0] + 0x1c) == (len(st.bestand), zlib.crc32(st.bestand))
-    eigen = [(0x9000, 0xd000), *([EF.GEBIED] if ef else []), *([VH.GEBIED] if vh else []), (0x35000, 0x3f000), (0x3f000, 0x40000)]
+    eigen = [(0x9000, 0xd000), (0x34a00, 0x35000), *([EF.GEBIED] if ef else []), *([VH.GEBIED] if vh else []), (0x35000, 0x3f000), (0x3f000, 0x40000)]
     anders = [i for i in range(len(L)) if L[i] != fw.loader[i] and not any(a <= i < b for a, b in eigen)]
     assert {i & ~3 for i in anders} == {0x405c}, [hex(i) for i in anders[:9]]        # buiten onze gebieden is de lader stock, op een sprong na
     paden = {bytes(L[i + 3:i + 10]) for i in range(len(L) - 24) if L[i:i + 3] == b'A:\\' and L[i + 10] == 0x5c}; assert paden == {MAP.encode()}, paden          # alle delen van de kaart gebruiken dezelfde map
@@ -197,6 +221,7 @@ def bouw(naam, uit, bank, stijlmap=None):
     json.dump({n: v for n, v in rec.sym.items() if not n.startswith('$')}, open(uit + '/symbolen.json', 'w'), indent=0)
     for p, n in ((vh, 'verhouding'), (ef, 'effecten')):
         if p: json.dump({n: v for n, v in p.sym.items() if not n.startswith('$')}, open(uit + f'/{n}.json', 'w'), indent=0)
+    if getattr(st, 'formaat', None): json.dump({n: v for n, v in st.formaat[2].items() if not n.startswith('$')}, open(uit + '/formaat.json', 'w'), indent=0)
     if getattr(st, 'foto', None): json.dump({n: v for n, v in st.foto[2].items() if not n.startswith('$')}, open(uit + '/foto.json', 'w'), indent=0)
     G.schrijf(uit + '/geheugenkaart.json')
     if metstijl:

@@ -63,6 +63,13 @@ h_waarde:
     .if AANTAL > 2
     cmpne r0, #0x53
     .endif
+    .if AANTAL > 3
+    cmpne r0, #0x54
+    cmpne r0, #0x55
+    .endif
+    .if AANTAL > 5
+    cmpne r0, #0x56
+    .endif
     beq   1f
     add   fp, sp, #0
     ldr   pc, =0x146ef70

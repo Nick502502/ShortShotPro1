@@ -19,7 +19,13 @@ mod menu;
 #[cfg(not(feature = "foto"))]
 core::arch::global_asm!(".equ AANTAL, 2", include_str!("../../gedeeld/roep.s"), include_str!("hooks.s"), options(raw));
 #[cfg(feature = "foto")]
+#[cfg(not(feature = "peak"))]
 core::arch::global_asm!(".equ AANTAL, 3", include_str!("../../gedeeld/roep.s"), include_str!("hooks.s"), include_str!("hooks-foto.s"), options(raw));
+#[cfg(all(feature = "peak", not(feature = "preview")))]          // rode peaking: twee rijen en drie ingangen meer
+core::arch::global_asm!(".equ AANTAL, 5", include_str!("../../gedeeld/roep.s"), include_str!("hooks.s"), include_str!("hooks-foto.s"), include_str!("hooks-peak.s"), options(raw));
+
+#[cfg(feature = "preview")]          // nog een rij: altijd een 4:3-preview
+core::arch::global_asm!(".equ AANTAL, 6", include_str!("../../gedeeld/roep.s"), include_str!("hooks.s"), include_str!("hooks-foto.s"), include_str!("hooks-peak.s"), options(raw));
 
 /// Statusblok op 0xd000; van buiten af te lezen.
 #[repr(C, align(64))]
@@ -44,11 +50,15 @@ pub struct Stand {
     pub foto: u32,           // +40 "Effects on photos": 1 = Halation en Grain ook op een gewone foto
     #[cfg(feature = "foto")]
     pub blok: u32,           // +44 tabel van het blok foto/ in STIJL.BIN, 0 zolang dat bestand niet goedgekeurd is
+    #[cfg(feature = "peak")]
+    pub wit: u32,            // +48 kleur van de peaking: 0 = rood (begin), 1 = wit (zoals 3.82)
+    #[cfg(feature = "preview")]
+    pub preview: u32,        // +4c altijd een 4:3-preview op het scherm (0 = uit, begin); bv/ leest dit (gedeeld/anderen.rs)
 }
 #[no_mangle]
 #[link_section = ".mod_stand"]
 pub static mut STAND: Stand = Stand { magic: *b"XP3E", versie: 1, halation: 0, korrel: 0, loopt: 0, fout: 0, geschreven: 0, kaart_nieuw: 0, hersteld: 0, keren: 0, ms: 0, rijen: 0, geweigerd: 0, klok: 0, bezig: 0, gestopt: 0,
-    #[cfg(feature = "foto")] foto: 0, #[cfg(feature = "foto")] blok: 0 };
+    #[cfg(feature = "foto")] foto: 0, #[cfg(feature = "foto")] blok: 0, #[cfg(feature = "peak")] wit: 0, #[cfg(feature = "preview")] preview: 0 };
 /// Adres van dat blok, ingevuld door onze/effecten.py (0 = kaart zonder menustijl: dan blijven foto's altijd zoals ze zijn).
 #[cfg(feature = "foto")]
 #[no_mangle]

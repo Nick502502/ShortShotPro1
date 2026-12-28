@@ -3,6 +3,8 @@ vulgebied van de lader, werkgeheugen 0x4cc000-0x4ec000. Alle haken zitten op and
 Regels op de pagina Extra: menu_klasse(Recepten) zet Halation, Grain en Effects on photos bij de recepten; zonder die klasse blijft alles op Off."""
 import os, struct
 import foto as FO                                            # Effects on photos
+import peak as PK                                            # rode peaking
+import preview as PV                                         # altijd een 4:3-preview
 from classic_chrome.engine.card import Part
 from classic_chrome.features import cc_menu as CM
 H = os.path.dirname(os.path.abspath(__file__)) + '/'
@@ -34,6 +36,8 @@ class Effecten(Part):
         self.b2.append((STAP[0], self.spr(*STAP, BL), self.spr(STAP[0], s['h_stap29'], BL)))
         for i in INSTELLING: self.b1.append((OMREKEN + 4 * i, 0, s['EF_OMREKEN']))
         if FO.AAN: FO.haken(self)
+        if PK.AAN: PK.haken(self)
+        if PV.AAN: PV.haken(self)
         for a, o, _ in self.b1 + self.b2 + self.m41: fw.expect(a, o, 'haak effecten')
         for k in (0, 1): struct.pack_into('<I', self.blob, s['EF_KNOPEN'] - self.basis + 24 * k + 20, s['EF_LIJST'])
         assert fw.words(WERK[0], (WERK[1] - WERK[0]) // 4) == [0] * ((WERK[1] - WERK[0]) // 4) if hasattr(fw, 'ram') else True
@@ -45,13 +49,17 @@ class Effecten(Part):
     def nummers(self):
         k = [struct.unpack_from('<I', self.blob, self.sym['EF_KNOPEN'] - self.basis + 24 * i + 4)[0] for i in (0, 1)]; assert tuple(k) == INSTELLING
         return ([('instelling', i, n) for i, n in zip(k, ('Halation', 'Grain'))] + [('menurij', r, t) for r, _, t, _ in RIJEN] + [('menupunt', i, t) for _, i, t, _ in RIJEN]
-                + [('bestand', 'EFFECT.BIN', 'stand onthouden')] + ([('instelling', FO.INSTELLING, 'Effects on photos')] if FO.AAN else []))
+                + [('bestand', 'EFFECT.BIN', 'stand onthouden')] + ([('instelling', FO.INSTELLING, 'Effects on photos')] if FO.AAN else [])
+                + ([('instelling', i, t) for i, t in zip(PK.INSTELLING, ('Peaking color', 'Peaking strength'))] if PK.AAN else [])
+                + ([('instelling', PV.INSTELLING, '4:3 preview')] if PV.AAN else []))
     def markers(self): return self.b1
     def blob2_words(self): return [(a, o, n, 0) for a, o, n in self.b2]
     def module_words(self): return {0x41: self.m41}
 
 
 if FO.AAN: RIJEN += (FO.MENURIJ,)
+if PK.AAN: RIJEN += PK.MENURIJEN
+if PV.AAN: RIJEN += (PV.MENURIJ,)
 
 
 def menu_klasse(Recepten):
@@ -77,4 +85,6 @@ def menu_klasse(Recepten):
             assert op(5)[1] == staart and op(5)[2] == 16 and op(7)[1:] == (staart + 16, 8), [hex(x) for x in op(5) + op(7)]
             struct.pack_into('<I', L, self.OPS + 12 * 5 + 8, len(bij)); struct.pack_into('<I', L, self.OPS + 12 * 7 + 4, staart + len(bij))
             assert op(5)[0] + len(bij) <= CM.ROOT_GAP
-    return FO.menu_klasse(MetEffecten) if FO.AAN else MetEffecten
+    k = FO.menu_klasse(MetEffecten) if FO.AAN else MetEffecten
+    k = PK.menu_klasse(k) if PK.AAN else k
+    return PV.menu_klasse(k) if PV.AAN else k

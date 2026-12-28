@@ -7,9 +7,9 @@ SECTIONS
   . = RECEPT_BASIS;
   .ver : {
     VER_BEGIN = .;
-    *(.text.*6xp1rec4blad* .text.blad_*)
+    *(.text.*6xp1rec4blad* .text.blad_* .text.*6xp1rec4film* .text.film_*)
     . = ALIGN(4);
-    *(.rodata.*6xp1rec4blad* .rodata.VELDEN .rodata.TITELS)
+    *(.rodata.*6xp1rec4blad* .rodata.VELDEN .rodata.TITELS .rodata.*6xp1rec4film* .rodata.FILM_*)
     . = ALIGN(64);
     VER_EINDE = .;
   } :ver

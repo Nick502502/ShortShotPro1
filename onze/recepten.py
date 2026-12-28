@@ -45,6 +45,9 @@ class Recepten(CM.CCMenu):
         self.basis, self.blob, self.sym = lees_elf(ELF + ('-bewerk' if self.bewerk else '-samen' if self.samen else ''))
         assert self.basis == GEBIED[0] and self.basis + len(self.blob) <= GEBIED[1], hex(len(self.blob))
         e = struct.unpack_from('<I', self.blob, 0)[0]; assert bytes(self.blob[:4]) == b'XP3R', hex(e)
+        # scherm.rs schrijft de maat van onze lijst (vakmaat) in de tabel van cc_menu.py: die plaats moet kloppen, anders staan er geen rijen in de lijst
+        w = CM.INFO_GAP + 3 * 0x50; B = self.blob; plek = {struct.unpack_from('<I', B, i)[0] for i in range(0, len(B) - 3, 4)}
+        plek |= {0x14b0000 | (x >> 4 & 0xf000) | x & 0xfff for x in plek if x & 0x0ff00000 == 0x03000000}; assert plek & set(range(w - 3, w + 3)), 'crate is gebouwd met een andere INFO_GAP dan ' + hex(CM.INFO_GAP)
 
     def allocate_engine(self, alloc): self.LOADER = GEBIED[0]      # hun laadroutine en getter hebben we niet nodig; blob2_words() filtert dit adres weg
     def write_engine(self, L, asm): pass

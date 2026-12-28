@@ -68,10 +68,22 @@ pub unsafe fn gelezen() -> Option<(u32, u32)> { if OPKAART[0] | OPKAART[1] == 0 
 #[cfg(feature = "foto")]
 pub unsafe fn gelezen() -> Option<(u32, u32, u32)> { let f = OPKAART[4] >> 31; if OPKAART[0] | OPKAART[1] | f == 0 { None } else { Some((OPKAART[0], OPKAART[1], f)) } }
 
+/// Bit 30 van datzelfde woord = peaking in wit; in oude bestanden is dat 0 = rood.
+#[cfg(feature = "peak")]
+pub unsafe fn wit() -> u32 { OPKAART[4] >> 30 & 1 }
+
+/// Bit 31 van het woord met de duur (ms) = 4:3-preview aan; een duur wordt nooit zo lang, dus in oude bestanden is dat 0 = Off.
+#[cfg(feature = "preview")]
+pub unsafe fn preview() -> u32 { OPKAART[2] >> 31 }
+
 /// Schrijft de stand weg als ze anders is dan op de kaart. Nooit gekozen en geen bestand: niets schrijven.
 pub unsafe fn vastleggen(halation: u32, korrel: u32, ms: u32, rijen: u32, klok: u32) {
     // de meting gaat mee als er gerekend is; anders blijft de vorige staan
     let s = if rijen != 0 { [halation, korrel, ms, rijen, klok] } else { [halation, korrel, OPKAART[2], OPKAART[3], OPKAART[4]] };
+    #[cfg(feature = "peak")]
+    let s = [s[0], s[1], s[2], s[3], s[4] & 0x3fff_ffff | st!(wit) << 30];
+    #[cfg(feature = "preview")]
+    let s = [s[0], s[1], s[2] & 0x7fff_ffff | st!(preview) << 31, s[3], s[4]];
     #[cfg(feature = "foto")]
     let s = [s[0], s[1], s[2], s[3], s[4] & 0x7fff_ffff | st!(foto) << 31, if st!(blok) != 0 { r32(buf() + 36) } else { 0 }];
     if s == OPKAART || s == GEPROBEERD { return }

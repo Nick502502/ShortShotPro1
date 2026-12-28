@@ -14,6 +14,8 @@ LAAT = 0x7f                                   # "laat staan wat de camera nu hee
 TITEL = 20
 # naam -> (byte-offset, soort). Soort: enum-tabel, of (laag, hoog) voor een getal met teken.
 FILM = {'provia': 0, 'astia': 1, 'velvia': 2, 'mono+r': 3, 'mono+ye': 4, 'mono+g': 5, 'mono': 6, 'sepia': 7, 'proneg std': 0xb, 'proneg hi': 0xc, 'classic chrome': 0xd}
+FILM_X = {'classic neg': 1, 'nostalgic neg': 2, 'eterna': 3, 'bleach bypass': 4, 'reala ace': 5, 'acros': 6, 'acros+ye': 7, 'acros+r': 8, 'acros+g': 9}      # onze extra films (onze/films.py): op byte 24 staat de film van de camera waarop ze steunen, op byte 37 dit nummer; een kaart die ze niet kent, neemt dus die film
+FILM_STEUN = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 6, 7: 4, 8: 3, 9: 5}; FILM_NR = 37; FILM.update({n: 0x20 + v for n, v in FILM_X.items()})
 DR = {'auto': 0, '100': 1, '200': 2, '400': 3}
 WB = {'auto': 0, 'daglicht': 1, 'schaduw': 2, 'tl1': 3, 'tl2': 4, 'tl3': 5, 'gloeilamp': 6, 'onderwater': 7, 'kelvin': 8, 'eigen meting': 9}
 KELVIN = [2500, 2550, 2650, 2700, 2800, 2850, 2950, 3000, 3100, 3200, 3300, 3400, 3600, 3700, 3800, 4000, 4200, 4300, 4500, 4800, 5000, 5300, 5600, 5900, 6300, 6700, 7100, 7700, 8300, 9100, 10000]
@@ -26,8 +28,9 @@ VELDEN = {  # bestandsnaam: (offset, tabel of grenzen)
     'look': (40, (0, 126)), 'look_sterkte': (41, (0, 100)), 'halation': (42, EFFECT), 'halation_straal': (43, (0, 3)), 'grain': (44, EFFECT), 'grain_grootte': (45, (0, 3))}
 ENGELS = {'film simulation': 'film', 'dynamic range': 'dr', 'white balance': 'wb', 'wb red': 'wb_rood', 'wb blue': 'wb_blauw', 'color': 'kleur', 'colour': 'kleur', 'sharpness': 'scherpte',
           'grain effect': 'grain', 'highlight': 'lichten', 'shadow': 'schaduwen', 'noise reduction': 'ruis', 'nr': 'ruis'}
+RUIS_UIT = -3; RUIS_VLAG = 36           # ruis = off: op byte 34 blijft -2 staan en op byte 36 komt 1, zodat een kaart zonder Off gewoon -2 neemt
 WAARDEN = {'keep': 'laat', 'weak': 'zwak', 'strong': 'sterk', 'off': 'uit', 'daylight': 'daglicht', 'shade': 'schaduw', 'fluorescent1': 'tl1', 'fluorescent2': 'tl2', 'fluorescent3': 'tl3', 'incandescent': 'gloeilamp', 'underwater': 'onderwater', 'custom': 'eigen meting',
-           'pro neg. std': 'proneg std', 'pro neg. hi': 'proneg hi', 'monochrome': 'mono'}
+           'pro neg. std': 'proneg std', 'pro neg. hi': 'proneg hi', 'monochrome': 'mono', 'classic neg.': 'classic neg', 'classic negative': 'classic neg', 'nostalgic neg.': 'nostalgic neg', 'eterna bleach bypass': 'bleach bypass'}
 RESERVE = ('look', 'look_sterkte', 'halation_straal', 'grain_grootte')
 NUL = RESERVE + ('halation', 'grain', 'wb_rood', 'wb_blauw')          # niet ingevuld = 0
 class Fout(ValueError): pass
@@ -35,6 +38,7 @@ class Fout(ValueError): pass
 def waarde(veld, s):
     o, t = VELDEN[veld]; s = s.strip().lower(); s = WAARDEN.get(s, s)
     if s == 'laat' and veld not in NUL: return LAAT
+    if s == 'uit' and veld == 'ruis': return RUIS_UIT
     if t == 'kelvin':
         s = s.rstrip('k').strip()
         if not s.isdigit() or int(s) not in KELVIN: raise Fout(f'kelvin "{s}" kan niet; kies uit {", ".join(map(str, KELVIN))}')
@@ -58,6 +62,8 @@ def pak(titel, **v):
     b[4:4 + len(t)] = t
     for n, (o, _) in VELDEN.items():
         b[o] = v.get(n, 0 if n in NUL else LAAT) & 0xff
+    if v.get('ruis') == RUIS_UIT: b[34], b[RUIS_VLAG] = 0xfe, 1
+    if 0x20 < b[24] < 0x2a: b[FILM_NR] = b[24] - 0x20; b[24] = FILM_STEUN[b[FILM_NR]]
     if b[26] == 8 and b[27] == LAAT: raise Fout(f'"{titel}": wb = kelvin vraagt ook een regel kelvin = ...')
     if b[26] == LAAT and (b[28] or b[29]): raise Fout(f'"{titel}": wb_rood/wb_blauw vraagt ook een wb')
     struct.pack_into('<I', b, 60, zlib.crc32(bytes(b[:60])))
@@ -97,7 +103,7 @@ def lees(tekst):
         if all(v.get(k, LAAT) == LAAT for k in list(VELDEN)[:12] if not k.startswith('wb_')) and not v.get('halation') and not v.get('grain'): raise Fout(f'"{t}" is leeg')
     return uit
 
-GRENZEN = {24: set(FILM.values()), 25: set(range(4)), 26: set(range(10)), 27: set(range(31)), 28: range(-9, 10), 29: range(-9, 10),
+GRENZEN = {24: {v for v in FILM.values() if v < 16}, 25: set(range(4)), 26: set(range(10)), 27: set(range(31)), 28: range(-9, 10), 29: range(-9, 10),
            30: range(-2, 3), 31: range(-2, 3), 32: range(-2, 3), 33: range(-2, 3), 34: range(-2, 3), 35: set(range(16)), 42: range(4), 44: range(4)}
 def geldig(b):
     """Zelfde oordeel als de cameracode (recept.rs: lees)."""
@@ -107,6 +113,7 @@ def geldig(b):
         v = struct.unpack_from('b', b, o)[0]
         if v == LAAT and o not in (28, 29, 42, 44): continue
         if v not in g: return False
+    if b[FILM_NR] and FILM_STEUN.get(b[FILM_NR]) != b[24]: return False
     if b[26] == 8 and b[27] == LAAT: return False
     if b[26] == LAAT and (b[28] or b[29]): return False
     return any(b[o] != LAAT for o in range(24, 36) if o not in (28, 29)) or b[42] != 0 or b[44] != 0
@@ -119,6 +126,8 @@ def uitpak(b):
         elif isinstance(t, dict): v = next(k for k, x in t.items() if x == v)
         elif t == 'kelvin': v = KELVIN[30 - v]
         r[n] = v
+    if b[FILM_NR]: r['film'] = next((n for n, v in FILM_X.items() if v == b[FILM_NR]), r['film'])
+    if r['ruis'] == -2 and b[RUIS_VLAG] == 1: r['ruis'] = 'uit'
     return r
 
 def main(a):
