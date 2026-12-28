@@ -2,6 +2,7 @@
 vulgebied van de lader, werkgeheugen 0x4cc000-0x4ec000. Alle haken zitten op andere woorden dan die van recepten, menustijl en verhoudingen.
 Regels op de pagina Extra: menu_klasse(Recepten) zet Halation, Grain en Effects on photos bij de recepten; zonder die klasse blijft alles op Off."""
 import os, struct
+import plaatsen as P
 import foto as FO                                            # Effects on photos
 import peak as PK                                            # rode peaking
 import preview as PV                                         # altijd een 4:3-preview
@@ -9,14 +10,14 @@ from classic_chrome.engine.card import Part
 from classic_chrome.features import cc_menu as CM
 H = os.path.dirname(os.path.abspath(__file__)) + '/'
 ELF = H + '../uit/code/xp1ef'
-GEBIED, WERK = (0xd000, 0x10000), (0x4cc000, 0x4ec000)
+GEBIED, WERK = (P.EFFECTEN, P.EFFECTEN_EINDE), (P.WERK, P.WERK_EINDE)
 B, BL = 0xea000000, 0xeb000000
 STAP = (0x108df78, 0x108040c)                               # processlijsten, stap 0x29: bl naar FUN_0108040c
 # adres: (oud woord, ingang)
 BLOB1 = {0x78fb54: (0xe28db008, 'h_getter'), 0x793814: (0xe92d48f0, 'h_setter'), 0x7838c0: (0xe1a04000, 'h_kopie'), 0x965058: (0xe24dd028, 'h_kaart')}
 BLOB2 = {0xe2e838: (0xe1a01000, 'h_lus')}
 MOD41 = {0x146ef6c: (0xe28db000, 'h_waarde'), 0x1433484: (0xe28db01c, 'h_cel'), 0x1433608: (0xe28db004, 'h_regel'), 0x1433250: (0xe28db020, 'h_vak')}
-INSTELLING = (0x192, 0x193)                                 # halation, korrel: nummers die 3.82 niet gebruikt (geen omrekentabel)
+INSTELLING = (P.IN_HALATION, P.IN_KORREL)                            # halation, korrel. Tot 4.5 stonden onze nummers op 0x192-0x197, maar 0x195 tot 0x197 zijn van 3.82 zelf (FUN_00f22e00): kiezen schreef dan ook haar velden 0x9cb698 en 0x9cb69c
 OMREKEN = 0x78ba10                                          # tabel: instelling -> omrekentabel
 RIJEN = ((0x51, 102, 'T_HALATION', 12), (0x52, 103, 'T_KORREL', 8))      # rijnummer op de pagina, menupunt, titel, icoon van bestaande rij
 
@@ -50,7 +51,7 @@ class Effecten(Part):
         k = [struct.unpack_from('<I', self.blob, self.sym['EF_KNOPEN'] - self.basis + 24 * i + 4)[0] for i in (0, 1)]; assert tuple(k) == INSTELLING
         return ([('instelling', i, n) for i, n in zip(k, ('Halation', 'Grain'))] + [('menurij', r, t) for r, _, t, _ in RIJEN] + [('menupunt', i, t) for _, i, t, _ in RIJEN]
                 + [('bestand', 'EFFECT.BIN', 'stand onthouden')] + ([('instelling', FO.INSTELLING, 'Effects on photos')] if FO.AAN else [])
-                + ([('instelling', i, t) for i, t in zip(PK.INSTELLING, ('Peaking color', 'Peaking strength'))] if PK.AAN else [])
+                + ([('instelling', i, t) for i, t in zip(PK.INSTELLING, ('Peaking', 'View in black & white') if PK.ZW else ('Peaking color', 'Peaking strength'))] if PK.AAN else [])
                 + ([('instelling', PV.INSTELLING, '4:3 preview')] if PV.AAN else []))
     def markers(self): return self.b1
     def blob2_words(self): return [(a, o, n, 0) for a, o, n in self.b2]

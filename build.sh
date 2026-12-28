@@ -34,11 +34,11 @@ if [ -n "$SOURCE" ]; then REAL_CARGO=$(command -v cargo) || stop "cargo (Rust) n
 else unset REAL_CARGO; [ -f prebuilt/index.json ] || stop "the folder prebuilt/ is not here: download the zip file of the release, or install Rust and add --from-source"; fi
 
 B=$ROOT/build; W=$B/work; rm -rf "$W" "$B/cards"; mkdir -p "$W/uit/code" "$W/stijl/out" "$W/stijl/uit" "$B/cards"
-for d in basis bron bv crate ef formaat foto gedeeld onze py stijl testcards; do cp -r "$d" "$W/"; done; cp bouw_code.sh ccpy.sh "$W/"
+for d in basis bron bv crate ef formaat foto gedeeld onze proef py stijl testcards; do cp -r "$d" "$W/"; done; cp bouw_code.sh ccpy.sh "$W/"
 export PYTHON PYTHONDONTWRITEBYTECODE=1 WORK=$W PATH=$ROOT/tools/bin:$PATH ZIG_GLOBAL_CACHE_DIR=$B/zig ZIG_LOCAL_CACHE_DIR=$B/zig
 export FPUPDATE=$DAT RJCALOW_REPO=$W/basis/original STOCK_IMAGE=$W/stijl/ref/stock-ffuser.bin
 # build switches of this version; anything set in your own environment is ignored
-for v in $(grep -rhoE "environ(\.get\(|\[)'[A-Z0-9_]+'" "$W/onze" "$W/stijl" --include=*.py | grep -oE "[A-Z][A-Z0-9_]{2,}" | sort -u) FN_RECEPTEN RECEPT_BEWERK RECEPT_C EFFECT_FOTO SNEL_SOM MACRO_KNOP RUIS_UIT FILMS_EXTRA PEAK_ROOD PREVIEW_43 INFO_GAP; do
+for v in $(grep -rhoE "(environ(\.get\(|\[)|\bE\.get\(|\bja\(|\bkeus\()'[A-Z0-9_]+'" "$W/onze" "$W/stijl" --include=*.py | grep -oE "[A-Z][A-Z0-9_]{2,}" | sort -u) FN_RECEPTEN RECEPT_BEWERK RECEPT_C EFFECT_FOTO SNEL_SOM MACRO_KNOP RUIS_UIT FILMS_EXTRA PEAK_ROOD PREVIEW_43 INFO_GAP RODE_VRAAG FW_KEUR PAK FONT_WACHT HALF_HERSTEL_HDMI; do
   case $v in FPUPDATE|STOCK_IMAGE|RJCALOW_REPO|PYTHON|WORK|PATH|HOME) ;; *) unset "$v";; esac
 done
 : # none, all defaults

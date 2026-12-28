@@ -1,5 +1,5 @@
 //! Bediening: IMAGE SIZE in het opnamemenu en het Q-menu, livevenster, annuleren en onthouden.
-use crate::{maten_l, r32, st, w32};
+use crate::{maten_l, plaatsen as P, r32, st, w32};
 use core::ptr::addr_of;
 pub const LIVE: usize = 0x9c_b2fc;       // instellingen zoals ze net gekozen zijn
 pub const VAST: usize = 0x9c_9ec4;       // vastgelegde stand: hieruit werken scherm en opname
@@ -156,7 +156,7 @@ static TK: [[u16; 9]; 8] = [
     [0x4c, 0x20, 0x34, 0x3a, 0x33, 0, 0, 0, 0], [0x4c, 0x20, 0x58, 0x50, 0x61, 0x6e, 0, 0, 0],                       // dunne stijl, kort: L 4:3, L XPan
     [0x4c, 0x20, 0x20, 0x34, 0x3a, 0x33, 0, 0, 0], [0x4c, 0x20, 0x20, 0x58, 0x50, 0x61, 0x6e, 0, 0]];
 /// Dunne stijl actief met het dunne hoofdfont geladen (font 5 = Latijns)?
-unsafe fn dun() -> bool { r32(0x3_f000) == 0x5453_5058 && r32(0x3_f004) == 3 && r32(0x36_0014) == 1 && r32(0x9d_6778) == 5 }
+unsafe fn dun() -> bool { r32(P::STARTER) == P::MERK_STARTER as u32 && r32(P::STARTER + P::ST_STAND) == 3 && r32(P::STIJL_FONT) == 1 && r32(0x9d_6778) == 5 }
 /// Tekst-ID's die 3.82 nergens gebruikt: 0x387 kort 4:3, 0x389 kort XPan, 0x38a lang 4:3, 0x38b lang XPan. 0 = niet van ons.
 #[no_mangle]
 unsafe extern "C" fn tekst(id: u32) -> u32 {

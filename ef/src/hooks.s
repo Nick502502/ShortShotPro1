@@ -2,6 +2,7 @@
 @ (recepten, verhoudingen) de eerste al gebruiken. r0-r3, r12 en lr blijven gelijk, behalve waar een uitkomst hoort.
     .syntax unified
     .arm
+    .equ EERSTE, 0x16d                  @ IN_HALATION, het eerste nummer (gedeeld/plaatsen.rs; onze/keuring.py vergelijkt ze)
     .section .text.hooks, "ax", %progbits
     .balign 4
 
@@ -25,8 +26,8 @@ kopie8:
 @ 0x78fb54: tweede instructie van de getter FUN_0078fb50(instelling, bank, standaard, slot); {r4, fp, lr} staat op de stapel
     .global h_getter
 h_getter:
-    sub   r12, r0, #0x190
-    sub   r12, r12, #2
+    sub   r12, r0, #(EERSTE & 0xff0)
+    sub   r12, r12, #(EERSTE & 0xf)
     cmp   r12, #AANTAL
     blo   1f
     add   fp, sp, #8
@@ -42,8 +43,8 @@ h_getter:
 @ 0x793814: setter (instelling, waarde, bank, slot). 1 = bewaard, zoals de eigen gevallen van de firmware
     .global h_setter
 h_setter:
-    sub   r12, r0, #0x190
-    sub   r12, r12, #2
+    sub   r12, r0, #(EERSTE & 0xff0)
+    sub   r12, r12, #(EERSTE & 0xf)
     cmp   r12, #AANTAL
     blo   1f
     push  {r4, r5, r6, r7, fp, lr}
@@ -74,8 +75,7 @@ h_waarde:
     add   fp, sp, #0
     ldr   pc, =0x146ef70
 1:  push  {r1-r3, r4, r12, lr}
-    add   r0, r0, #0x140
-    add   r0, r0, #1
+    add   r0, r0, #(EERSTE - 0x51)      @ rij 0x51 = de eerste
     mov   r4, sp
     bic   sp, sp, #7
     bl    ef_lees

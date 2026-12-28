@@ -1,11 +1,15 @@
 """Dunne menustijl als deel (Part) van de ketenkaart. Op de kaart zelf staat alleen de starter (keten/starter, 0x3f000-0x40000 in het vulgebied van de lader)
 en per haak een sprong; code en gegevens komen uit \\SHOTPRO\\STIJL.BIN. Lengte en controlegetal van dat ene bestand zitten in de starter: ffboot.bin en STIJL.BIN horen bij elkaar."""
-import json, os, struct, subprocess, zlib
+import json, os, struct, subprocess, sys, zlib
+import plaatsen as P
+import schakelaars as S
 from classic_chrome.engine.card import Part
 from elf import een as elf
 W = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../stijl') + '/'
-GEBIED = (0x3f000, 0x40000)
-SNEL = [k for k, s, d in (('snelsom', 'SNEL_SOM', '1'), ('snelgeheugen', 'SNEL_GEHEUGEN', '0'), ('fontwacht', 'FONT_WACHT', '1')) if os.environ.get(s, d) != '0']          # versnellingen in de starter; snelgeheugen staat standaard uit (README.md)
+GEBIED = (P.STARTER, P.STARTER_EINDE)
+sys.path.append(os.path.dirname(os.path.abspath(__file__)) + '/../stijl/py'); from meng import meng
+som = lambda b: meng(b) if S.SNEL_SOM else zlib.crc32(b)          # controlegetal van STIJL.BIN in de starter; formaat/ rekent hetzelfde (onze/formaat.py, SOM_STIJL)
+UIT = W + 'keten/uit/doel/armv7r-none-eabi/release/xp1start'
 KOPPEL, KOPPEL_FN = 0x956a2c, 0x965050          # bestandstaak: kaart koppelen
 LUS, LUS_FN = 0x1427278, 0x14267d8              # schermtaak: gebeurtenis verwerken
 
@@ -18,8 +22,7 @@ class Stijl(Part):
         blob, data = open(map_ + '/blob.bin', 'rb').read(), open(map_ + '/data.bin', 'rb').read()
         self.databasis = d; b = blob.ljust(d - self.basis, b'\0') + data; self.bestand = b.ljust(-(-len(b) // 512) * 512, b'\0')
         self.sym = {k: int(v, 0) for k, v in json.load(open(map_ + '/symbolen.json')).items()}
-        self.haken = [(int(h['adres'], 0), int(h['oud'], 0)) for h in json.load(open(W + 'patch/dunne-ui/patch.json'))['hooks'] if (os.environ.get('OPNAME', '1') != '0' or not h.get('k3')) and os.environ.get(h.get('snel', ''), '1') != '0']
-        
+        self.haken = [(int(h['adres'], 0), int(h['oud'], 0)) for h in json.load(open(W + 'patch/dunne-ui/patch.json'))['hooks'] if (S.OPNAME or not h.get('k3')) and (not h.get('snel') or getattr(S, h['snel']))]
 
     def check(self, fw):
         for a, o in self.haken: fw.expect(a, o, 'haak menustijl')
@@ -33,11 +36,11 @@ class Stijl(Part):
             s.append(f'    .global haak_{i}\nhaak_{i}:\n    ldr pc, VEC + {4 * i}\npas_{i}:\n    .word {o:#010x}\n    ldr pc, =' + f'{a + 4:#x}')
         s.append('    .ltorg\n    .global VEC\nVEC:\n    .word ' + ', '.join(f'pas_{i}' for i in range(len(self.haken))) + '\n')
         open(gen + '/haken.s', 'w').write('\n'.join(s))
-        r = subprocess.run(['bash', '-c', f'cd {W}keten/starter; export GEN={gen} CARGO_TARGET_DIR={W}keten/uit/doel RUSTFLAGS=--remap-path-prefix={W}=.; cargo build -q --release --target armv7r-none-eabi --offline --features "{",".join(SNEL)}"'], capture_output=True, text=True)
+        r = subprocess.run(['bash', '-c', f'cd {W}keten/starter; export GEN={gen} CARGO_TARGET_DIR={W}keten/uit/doel RUSTFLAGS=--remap-path-prefix={W}=.; cargo build -q --release --target armv7r-none-eabi --offline --features "{S.K_STARTER}"'], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr[-3000:]
-        va, self.blob, self.s = elf(W + 'keten/uit/doel/armv7r-none-eabi/release/xp1start'); assert va == GEBIED[0] and len(self.blob) <= GEBIED[1] - GEBIED[0]
-        struct.pack_into('<4I', self.blob, 0x18, self.basis, len(self.bestand), zlib.crc32(self.bestand), self.sym['stijl_aan'])
-        if 'snelgeheugen' in SNEL: struct.pack_into('<I', self.blob, 0x2c, self.sym['snel_aan'])
+        va, self.blob, self.s = elf(UIT); assert va == GEBIED[0] and len(self.blob) <= GEBIED[1] - GEBIED[0]
+        assert self.basis == P.STIJL; struct.pack_into('<4I', self.blob, 0x18, self.basis, len(self.bestand), som(self.bestand), self.sym['stijl_aan'])
+        if S.SNEL_GEHEUGEN: struct.pack_into('<I', self.blob, 0x2c, self.sym['snel_aan'])
 
     def write(self, L, asm, bl):
         assert all(x == 0xff for x in L[GEBIED[0]:GEBIED[1]]), 'vulgebied van de lader niet vrij'

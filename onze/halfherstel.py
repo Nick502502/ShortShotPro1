@@ -3,12 +3,8 @@ De schermpuls (FUN_00887b60) werkt haar boekhouding bij terwijl een belangrijker
 (FUN_00887888), dan wordt die aanvraag gewist en komt het vervolg van het scherpstellen nooit. Twee plaatsen, allebei ter plaatse herschikt: geen extra geheugen, geen sprong naar eigen code.
 1 afmelden     "blijf" lezen, de lijn uitzetten en het handvat wissen gaan samen, met onderbrekingen uit (zoals de andere tak van dezelfde functie, 0x887be0, het zelf al doet)
 2 "blijf" = 0  na het wissen kijken of er intussen toch een aanvraag in de lijst kwam; zo ja, "blijf" weer op 1
-Schakelaar HALF_HERSTEL, standaard uit: de kaart is dan byte-gelijk aan die zonder dit bestand. 
-De HDMI-variant van de schermpuls (0x887da4, lijn 40, eigen handvat 0xa43594, zelfde lijst en zelfde "blijf") heeft dezelfde fout op dezelfde twee plaatsen en krijgt dezelfde 16 woorden.
-Schakelaar HALF_HERSTEL_HDMI, werkt enkel samen met HALF_HERSTEL=1; uit: byte-gelijk aan de kaart met enkel HALF_HERSTEL."""
-import os
-AAN = os.environ.get('HALF_HERSTEL', '0') == '1'
-AAN_HDMI = AAN and os.environ.get('HALF_HERSTEL_HDMI', '0') == '1'
+Schakelaar HALF_HERSTEL, standaard aan; 0 = byte-gelijk aan de kaart zonder dit bestand.
+De HDMI-variant van de schermpuls (0x887da4, lijn 40, eigen handvat 0xa43594, zelfde lijst en zelfde "blijf") heeft dezelfde fout op dezelfde twee plaatsen en krijgt dezelfde 16 woorden."""
 WOORDEN = [   # (adres, stock, nieuw); r3 = 0xa43590, r0 = handvat, r8 = 0xa43590 (gezet op 0x887c98)
     (0x887bb4, 0xe593300c, 0xf10c0080),   # cpsid i
     (0x887bb8, 0xe3530000, 0xe593300c),   # ldr r3, [r3, #0xc]        "blijf"

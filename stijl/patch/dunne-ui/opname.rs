@@ -30,7 +30,7 @@ unsafe fn k3_onderdeel(f: *mut Frame) {
         0x20 => if live(0x10c) == 2 { K3_LEEG } else { K3_KWAL + 4 },                    // bij RAW+JPEG staat RAW al in de tekst van 0x22
         0x21 => { let (m, v) = (live(0xf8), live(0x108).wrapping_sub(1)); if m > 2 || v > 2 { return; }
             // 4:3 en XPan (bv/) laat de camera op L 3:2 of L 16:9 staan en houdt zijn stand op 0x1b008 (merk 'XP3V'); zonder die module staat daar niets
-            let s = if r32(0x1b000) == 0x5633_5058 && r32(0x1b004) == 1 { r32(0x1b008) } else { 0 }; if m == 0 && s.wrapping_sub(1) < 2 { K3_MAAT + 8 + s } else { K3_MAAT + 3 * m + v } }
+            let s = if r32(P_VERHOUDING) == P_MERK_VERHOUDING && r32(P_VERHOUDING + P_BV_VERSIE) == 1 { r32(P_VERHOUDING + P_BV_STAND) } else { 0 }; if m == 0 && s.wrapping_sub(1) < 2 { K3_MAAT + 8 + s } else { K3_MAAT + 3 * m + v } }
         0x22 => { let q = live(0x100); if (*f).r0 != 1 || q > 1 { return; } (*f).r0 = 0; w32(f as u32 + 32 + 8, 10); K3_KWAL + 1 - q + if live(0x10c) == 2 { 2 } else { 0 } }
         0x23 => { let c = live(0x128); if c > 12 { return; } K3_FILM + c }
         0x25 => { let w = if g!(AWB) != 0 { 0 } else { r32(0x128b5f8) }; g!(AWB = 0); if w > 10 { return; } K3_WB + w }
@@ -130,7 +130,7 @@ unsafe fn histogram() {
 pub unsafe extern "C" fn hook_hist(maat: u32) -> u32 { (!matches!(maat & 0xffff, 0x62 | 0x38) && r32(0x142_ca04) == 0x12a_f8f4 && nieuw()) as u32 }
 /// In FUN_0145f570, na het lezen van de filmtabel: Provia heeft een leeg vak (stock toont niets). r4 = film (live +0x128).
 /// Beeldnummer van een extra film (crate/src/film.rs: FILMSTAND op 0x35040, woord 1), 0 = geen. Enkel als de camera op de film staat waarop ze steunt. //@films
-unsafe fn film_extra() -> u32 { if r32(0x35040) == 0x4633_5058 { let (n, c) = (r32(0x35048), live(0x128)); if n != 0 && c == if n < 6 { 0 } else { [7, 9, 8, 10][(n - 6) as usize & 3] } { return r32(0x35044); } } 0 } //@films
+unsafe fn film_extra() -> u32 { if r32(P_FILMSTAND) == P_MERK_FILMS { let (n, c) = (r32(P_FILMSTAND + 8), live(0x128)); if n != 0 && c == if n < 6 { 0 } else { [7, 9, 8, 10][(n - 6) as usize & 3] } { return r32(P_FILMSTAND + 4); } } 0 } //@films
 #[no_mangle]
 pub unsafe extern "C" fn hook_provia(f: *mut Frame) {
     let n = film_extra(); if n != 0 { (*f).r0 = n; return; } //@films

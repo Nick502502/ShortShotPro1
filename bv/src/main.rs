@@ -7,6 +7,7 @@ use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
 
 #[path = "../../gedeeld/anderen.rs"]
 mod anderen;
+#[path = "../../gedeeld/plaatsen.rs"] #[allow(dead_code)] mod plaatsen;
 #[path = "../../gedeeld/pad.rs"] mod pad;
 #[path = "../../gedeeld/bestand.rs"]
 mod bestand;
@@ -38,6 +39,7 @@ pub struct Stand {
 #[no_mangle]
 #[link_section = ".mod_stand"]
 pub static mut STAND: Stand = Stand { magic: *b"XP3V", versie: 1, stand: 0, gesneden: 0, loopt: 0, fout: 0, geschreven: 0, kaart_nieuw: 0, hersteld: 0, vol: 0, fotos: [[0; 2]; 16] };
+const _: () = { use core::mem::offset_of as o; use plaatsen::*; assert!(o!(Stand, versie) == BV_VERSIE && o!(Stand, stand) == BV_STAND && o!(Stand, loopt) == BV_LOOPT && o!(Stand, kaart_nieuw) == BV_KAART_NIEUW); };
 #[macro_export]
 macro_rules! st { ($v:ident) => { core::ptr::read_volatile(core::ptr::addr_of!($crate::STAND.$v)) }; ($v:ident = $x:expr) => { core::ptr::write_volatile(core::ptr::addr_of_mut!($crate::STAND.$v), $x) }; }
 

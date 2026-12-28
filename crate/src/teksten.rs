@@ -7,7 +7,6 @@ pub const AANTAL_: usize = 9;         // achter het aantal in de voetregel
 pub const KOP: usize = 10;            // titel van de pagina
 pub const FILM: usize = 11;           // filmnaam in de lijst van FILM SIMULATION BKT
 pub const AANTAL: usize = 12;
-#[cfg(feature = "bewerk")] pub const NIET: &[u8] = b"Not saved on card";
 // de pagina heet Extra; enkel de vergelijkingskaart v42 (zonder kenmerk samen) houdt de oude titel
 #[cfg(feature = "samen")] const PAGINA: &[u8] = b"EXTRA";
 #[cfg(feature = "samen")] const PAGINA_DUN: &[u8] = b"Extra";

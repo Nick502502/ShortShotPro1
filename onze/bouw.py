@@ -9,7 +9,9 @@ H = os.path.dirname(os.path.abspath(__file__)) + '/'
 RE = H + '../basis/cc/re'
 sys.dont_write_bytecode = True
 sys.path.insert(0, RE)
-sys.path[:0] = [H, H + '../py']
+sys.path[:0] = [H, H + '../py', H + '../gedeeld/py']
+import plaatsen as P_
+import schakelaars as S          # welke delen op de kaart komen
 import classic_chrome.convert as CV
 from classic_chrome.engine.firmware import Firmware
 from classic_chrome.engine.card import Part, Card
@@ -23,13 +25,7 @@ FW = H + '../basis/cc/FPUPDATE.DAT'
 KAARTEN = {   # naam: menustijl erbij?  Alle andere delen zitten in allebei; v4basis is er alleen om mee te vergelijken.
     'v4': True, 'v4basis': False,
     'v4rand': True}             # zoals v4, maar 4:3 met zwarte randen op het scherm (reserve als de beeldchip 720x480 niet aankan)
-FN_RECEPTEN = os.environ.get('FN_RECEPTEN', '1') != '0'      # snelknop: Fn opent RECIPES (onze/fnknop.py); FN_RECEPTEN=0 ./bouw.sh = byte-gelijk aan de kaart zonder snelknop
-MACRO_KNOP = os.environ.get('MACRO_KNOP', '1') != '0'      # MACRO-toets als extra Fn-knop (onze/macroknop.py); MACRO_KNOP=0 ./bouw.sh = byte-gelijk aan zonder
-RUIS_UIT = os.environ.get('RUIS_UIT', '1') != '0'      # NOISE REDUCTION Off (onze/ruisuit.py); RUIS_UIT=0 ./bouw.sh = byte-gelijk aan zonder
-FILMS_EXTRA = RUIS_UIT and os.environ.get('FILMS_EXTRA', '1') != '0'      # extra filmsimulaties (onze/films.py); FILMS_EXTRA=0 ./bouw.sh = byte-gelijk aan zonder
 MET_VERHOUDING = {'v4': True, 'v4basis': True, 'v4rand': False}      # onze/verhouding.py; waarde: 4:3 beeldvullend op het scherm
-BEWERK = os.environ.get('RECEPT_BEWERK', '1') != '0'           # recepten bewerken op de camera (onze/bewerken.py); 0 = kaart byte-gelijk aan die zonder
-VOORC = BEWERK and os.environ.get('RECEPT_C', '1') != '0'         # onze lijst in plaats van CUSTOM 1-7 in opnamemenu en Q (onze/voorcustom.py); 0 = byte-gelijk aan zonder
 MET_EFFECTEN = {'v4', 'v4basis', 'v4rand'}                           # onze/effecten.py: halation en korrel bij RAW CONVERSION
 
 
@@ -134,30 +130,27 @@ def bouw(naam, uit, bank, stijlmap=None):
     from classic_chrome.engine import card as KM, chain, hooks
     import pak, geheugenkaart as GK, recepten as RC, stijl as ST, bracket as BR, verhouding as VH, effecten as EF, bewerken as BW
     films, metstijl = ['classic_chrome'], KAARTEN[naam]
-    MAP = os.environ['MAPNAAM'] = os.environ.get('MAPNAAM', 'SHOTPRO')          # map op de kaart; de Rust-bouw (starter, receptenblad) leest dezelfde omgevingsvariabele
+    MAP = os.environ['MAPNAAM'] = S.MAPNAAM          # map op de kaart; de Rust-bouw (starter, receptenblad) leest dezelfde omgevingsvariabele
     fw = Firmware(FW, FW)                          # flash van de camera = officiele 3.82
     k = CV.build_card(lineup(films), 'own', True, False, [], False, True)
     sims = lineup(films); look = StockLook(k.look.sim, k.look.extras)
     ef = EF.Effecten() if naam in MET_EFFECTEN else None
-    bewerk = BEWERK and bool(ef); basisklasse = BW.klasse(RC.Recepten) if bewerk else RC.Recepten
-    if bewerk and VOORC: import voorcustom; basisklasse = voorcustom.klasse(basisklasse)
+    bewerk = S.RECEPT_BEWERK and bool(ef); basisklasse = BW.klasse(RC.Recepten) if bewerk else RC.Recepten
+    if bewerk and S.RECEPT_C: import voorcustom; basisklasse = voorcustom.klasse(basisklasse)
     rec = EF.menu_klasse(basisklasse)(sims, bank, ef) if ef else RC.Recepten(sims, bank)
     extra = [Curve38(), QTegel(sims), ExifKleur(), WeergaveFilm(sims), ST.HudIcoon(sims), BR.Bracket(sims, rec), rec]
     if ef: extra.insert(0, ef)                     # voor de recepten: die schrijven tabellen met adressen uit deze code
     rec.samen = True
-    if FN_RECEPTEN and rec.samen:
+    if S.FN_RECEPTEN and rec.samen:
         import fnknop; extra.append(fnknop.FnKnop(rec))
-    if MACRO_KNOP and rec.samen:
-        import macroknop; extra.append(macroknop.MacroKnop(rec, FN_RECEPTEN))
-    if RUIS_UIT and rec.samen:
+    if S.MACRO_KNOP and rec.samen:
+        import macroknop; extra.append(macroknop.MacroKnop(rec, S.FN_RECEPTEN))
+    if S.RUIS_UIT and rec.samen:
         import ruisuit; extra.append(ruisuit.RuisUit(rec))
     vh = VH.Verhouding(MET_VERHOUDING[naam]) if naam in MET_VERHOUDING else None
     if vh: extra.append(vh)
-    os.environ.setdefault('HALF_HERSTEL', '1')          # standaard aan (halfherstel.py zelf kijkt of er precies 1 staat); HALF_HERSTEL=0: byte-gelijk aan de kaart zonder
-    os.environ.setdefault('HALF_HERSTEL_HDMI', '1')          # standaard aan; HALF_HERSTEL_HDMI=0: byte-gelijk aan V4.4
     import halfherstel as HH
-    if HH.AAN and rec.samen: extra.append(HH.HalfHerstel())          # vastloper van stock 3.82 bij half indrukken; nooit op kaart v42
-    if HH.AAN_HDMI and rec.samen: extra.append(HH.HalfHerstelHdmi())          # dezelfde fout in de schermpuls voor HDMI
+    if S.HALF_HERSTEL and rec.samen: extra += [HH.HalfHerstel(), HH.HalfHerstelHdmi()]          # vastloper van stock 3.82 bij half indrukken. En         # dezelfde fout in de schermpuls voor HDMI
     import evm as EV
     if EV.AAN and rec.samen: extra.append(EV.EvInM())          # belichtingscorrectie werkt in M met AUTO ISO (EV_IN_M, standaard aan;)
     import zoekermf as ZM
@@ -171,12 +164,12 @@ def bouw(naam, uit, bank, stijlmap=None):
     import formaat as FM
     if FM.AAN and rec.samen and st: a, n = FM.hang_aan(st); extra.append(FM.Formaat(a)); print('formaat', hex(a), n, 'bytes in STIJL.BIN')          # FORMAT behoudt de mod (FORMAT_HOUDT, standaard aan;)
     gezien = lambda: True
-    if FILMS_EXTRA and bewerk and st:
+    if S.FILMS_EXTRA and bewerk and st:
         import films as FX; w = next(p for p in extra if isinstance(p, WeergaveFilm)); extra.append(FX.Films(rec, w)); gezien = FX.verbind([k.base, *k.extensions, *extra], rec)
         ruim = [FX.verhuis(p) for p in extra if type(p).__name__ == 'ZoekerMf']
     if metstijl: extra.append(st)
-    k = Card(k.base, k.extensions + extra, look); k.keur = os.environ.get('FW_KEUR', '1') != '0'
-    if pak.AAN: k.pak = pak.pak          # lader kleiner ingepakt; uitgepakt dezelfde bytes
+    k = Card(k.base, k.extensions + extra, look); k.keur = True
+    k.pak = pak.pak          # lader kleiner ingepakt; uitgepakt dezelfde bytes
     files, info = sdcard.build(fw, k, green=False)
     e = info['extra']
 
@@ -186,7 +179,7 @@ def bouw(naam, uit, bank, stijlmap=None):
     G.gebied(0x9000, e['filler'][1] - 0x9000, 'kaartmotor', 'kaartmotor, tabellen en kleine delen')
     G.gebied(rec.basis, len(rec.blob), 'recepten', 'receptencode')
     if any(type(p).__name__ == 'Films' for p in extra): G.gebied(FX.TAB[0], FX.TAB[1] - FX.TAB[0], 'films', 'tabellen van de extra films'); [G.gebied(FX.RUIM[0], n(), 'films', 'code van onze/zoekermf.py, verhuisd uit het gebied van de kaartmotor') for n in ruim]
-    G.gebied(0x14bb000, 0xb00, 'menupagina', 'menutabellen')
+    G.gebied(P_.MENUTAB, P_.MENUTAB_EINDE - P_.MENUTAB, 'menupagina', 'menutabellen')
     if vh: G.gebied(vh.basis, len(vh.blob), 'verhouding', 'code 4:3 en XPan')
     if ef and EF.PK.AAN: G.gebied(EF.PK.BUF[0], EF.PK.BUF[1] - EF.PK.BUF[0], 'peaking', 'werkgeheugen')
     if ef: G.gebied(ef.basis, len(ef.blob), 'effecten', 'code halation en korrel'); G.gebied(EF.WERK[0], EF.WERK[1] - EF.WERK[0], 'effecten', 'werkgeheugen halation en korrel')
@@ -201,6 +194,10 @@ def bouw(naam, uit, bank, stijlmap=None):
     for (a, f), h in zip([*hooks.DB_SITES, (hooks.SITE_LANG, hooks.FN_LANG)], [*info['cc']['hook_db'], info['cc']['hook_lang']]): G.haak(a, bl(a, f), bl(a, h), 'kaartmotor')
     G.keur(); assert gezien(), 'extra films: een instructie van een ander deel niet gevonden'
 
+    if naam == 'v4' and st:          # keuring van de klare code (onze/keuring.py)
+        import keuring as KR; W_ = H + '../'
+        KR.kaart(st.bestand, [RC.ELF + ('-bewerk' if bewerk else '-samen'), *([EF.ELF] if ef else []), VH.ELF, *([FO.UIT] if getattr(st, 'foto', None) else []), *([FM.UIT] if getattr(st, 'formaat', None) else []), ST.UIT],
+            [(a, a + 8 + (((n & 0xffffff) ^ 0x800000) - 0x800000 << 2) if n >> 25 & 7 == 5 else n) for a, (_, n, _) in G.haken.items()])          # niet de menustijl zelf: die gaat pas aan vanuit de schermmodule (starter, gebeurtenis)
     if FM.AAN and rec.samen and st: FM.staart(files)
     b = files['ffboot.bin']; assert len(b) < 65535, f'ffboot.bin te groot: {len(b)}'
     m = b.find(struct.pack('<I', 0x4e494843)) - 0x14
@@ -209,8 +206,9 @@ def bouw(naam, uit, bank, stijlmap=None):
     assert len(L) == groot and zlib.crc32(L) == crc
     if metstijl:                                   # de starter moet precies bij dit STIJL.BIN horen
         assert f'TABS=[' + ','.join(map(hex, RC.TABS)) + ']' in open(H + '../stijl/py/gvffkunst.py').read()
-        assert struct.unpack_from('<2I', L, ST.GEBIED[0] + 0x1c) == (len(st.bestand), zlib.crc32(st.bestand))
-    eigen = [(0x9000, 0xd000), (0x34a00, 0x35000), *([EF.GEBIED] if ef else []), *([VH.GEBIED] if vh else []), (0x35000, 0x3f000), (0x3f000, 0x40000)]
+        assert struct.unpack_from('<2I', L, ST.GEBIED[0] + P_.ST_LENGTE) == (len(st.bestand), ST.som(st.bestand))
+        if getattr(st, 'formaat', None): assert struct.unpack_from('<I', L, ST.GEBIED[0] + P_.ST_CRC)[0] == FM.SOM_STIJL(st.bestand), 'KEURING: de starter draagt een ander soort controlegetal dan formaat/ verwacht: FORMAT zou de mod niet meer kunnen houden'
+    eigen = [(0x9000, P_.EFFECTEN), (P_.FILMTAB, P_.FILMRUIM_EINDE), *([EF.GEBIED] if ef else []), *([VH.GEBIED] if vh else []), RC.GEBIED, ST.GEBIED]
     anders = [i for i in range(len(L)) if L[i] != fw.loader[i] and not any(a <= i < b for a, b in eigen)]
     assert {i & ~3 for i in anders} == {0x405c}, [hex(i) for i in anders[:9]]        # buiten onze gebieden is de lader stock, op een sprong na
     paden = {bytes(L[i + 3:i + 10]) for i in range(len(L) - 24) if L[i:i + 3] == b'A:\\' and L[i + 10] == 0x5c}; assert paden == {MAP.encode()}, paden          # alle delen van de kaart gebruiken dezelfde map

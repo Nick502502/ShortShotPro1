@@ -5,6 +5,8 @@ Gebruik: pipeline.py PATCHMAP STOCK_FFUSER UITMAP DATA.bin PLAN_JSON CRATE CARGO
 Schrijft alleen in UITMAP en CARGO_TARGET. Overschrijft nooit een bestaande UITMAP. Raakt geen camera of apparaat aan.
 """
 import hashlib, json, os, struct, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../gedeeld/py'); import plaatsen
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../onze'); import schakelaars as S
 from capstone import Cs, CS_ARCH_ARM, CS_MODE_ARM
 from capstone.arm import ARM_OP_REG, ARM_OP_MEM, ARM_OP_IMM, ARM_REG_PC
 
@@ -18,25 +20,25 @@ VLUCHTIG = [
     (0x0067E0, 0x007280, 'BSS van de loader, wordt bij het starten op nul gezet'),
 ]
 
-def hoort(h): return (OPNAME or not h.get('k3')) and os.environ.get(h.get('snel', ''), '1') != '0'          # snel: schakelaar van een versnelling
-OPNAME = os.environ.get('OPNAME', '1') != '0'          # nieuw opnamescherm (K3); 0 = bouw byte-gelijk aan V4.3 zonder K3
+def hoort(h): return (S.OPNAME or not h.get('k3')) and (not h.get('snel') or getattr(S, h['snel']))          # snel: schakelaar van een versnelling
 def k3const():
     s = json.load(open(os.environ['STAP'])); k = s['k3beeld']
     return ''.join(f"const {n}: {'u32' if n[:3] == 'K3_' else 'i32'} = {v};\n" for n, v in s['k3'].items()) + f'static K3BEELD: [u16; {len(k)}] = {k};\n'
 def bron(pdir):
-    s = open(os.path.join(pdir, 'code.rs')).read(); films = os.environ.get('FILMS_EXTRA', '1') != '0'          # extra filmsimulaties (onze/films.py): regels met //@films enkel dan
+    s = open(os.path.join(pdir, 'code.rs')).read(); films = S.FILMS_EXTRA          # extra filmsimulaties (onze/films.py): regels met //@films enkel dan
     zonder = lambda t: ''.join(l.replace(' //@films\n', '\n') for l in t.splitlines(True) if films or not l.endswith('//@films\n'))
-    if os.environ.get('SNEL_HIST', '1') != '0': s = s.replace('= 21 //@k3\n;', '= 22 //@k3\n;')
-    if OPNAME: s = s.replace('//@k3bestand\n', zonder(open(os.path.join(pdir, 'opname.rs')).read()) + k3const()); return ''.join(l.replace(' //@k3\n', '\n') for l in s.splitlines(True) if not l.endswith('//@k3uit\n'))
+    if S.SNEL_HIST: s = s.replace('= 21 //@k3\n;', '= 22 //@k3\n;')
+    if S.OPNAME: s = s.replace('//@k3bestand\n', zonder(open(os.path.join(pdir, 'opname.rs')).read()) + k3const()); return ''.join(l.replace(' //@k3\n', '\n') for l in s.splitlines(True) if not l.endswith('//@k3uit\n'))
     return ''.join(l.replace(' //@k3uit\n', '\n') for l in s.splitlines(True) if not l.endswith(('//@k3\n', '//@k3bestand\n'))).replace('= 19\n;', '= 19;')
 
 def constanten():
     """Constanten voor code.rs uit STAP en de schakelaars."""
     s = json.load(open(os.environ['STAP'])); j = json.dumps; ja = lambda x: j(bool(x))
-    return '\n'.join(('', f"const CIJFERSTAP: [u8; 13] = {j(s['cijfer'])};", f"const TELLERSTAP: i32 = {s['teller']};", f"const TELLERBEELD: [u16; 10] = {j(s['beeld'])};",
+    plek = ''.join(f'const P_{n}: u32 = {getattr(plaatsen, n):#x};\n' for n in ('VERHOUDING', 'MERK_VERHOUDING', 'BV_VERSIE', 'BV_STAND', 'FILMSTAND', 'MERK_FILMS', 'STARTER'))          # wat de code van andere delen leest
+    return plek + '\n'.join(('', f"const CIJFERSTAP: [u8; 13] = {j(s['cijfer'])};", f"const TELLERSTAP: i32 = {s['teller']};", f"const TELLERBEELD: [u16; 10] = {j(s['beeld'])};",
         f"const STDSTAP: i32 = {s['stdstap']};", f"const STDBAND: u32 = {s['band']};", f"const STDVELD: u32 = {s['veld']};", f"const STDN: usize = {len(s['std'])};", f"const STDPAREN: [[u16; 2]; STDN] = {j(s['std'])};",
         f"const DRIVEBEELD: [[u16; 2]; 8] = {j(s['drive'])};", f"const WOORDBEELD: [u16; 2] = {j(s['woord'])};",
-        f"const V43: bool = {ja(s['v43'])};", f"const V43B: bool = {ja(s['g2'])};", f"const V43Z: bool = {ja(s['g4'])};", f"const ROOD_DONKER: bool = {ja(os.environ.get('RODE_VRAAG', '1') != '0')};", f"const SNEL_SOM: bool = {ja(os.environ.get('SNEL_SOM', '1') != '0')};", f"const SNEL_KLEIN: bool = {ja(OPNAME and os.environ.get('SNEL_KLEIN', '1') != '0')};", ''))
+        f"const V43: bool = {ja(s['v43'])};", f"const V43B: bool = {ja(s['g2'])};", f"const V43Z: bool = {ja(s['g4'])};", f"const SNEL_SOM: bool = {ja(S.SNEL_SOM)};", f"const SNEL_KLEIN: bool = {ja(S.OPNAME and S.SNEL_KLEIN)};", ''))
 
 def fail(msg):
     sys.exit('FOUT: ' + msg)
@@ -141,7 +143,7 @@ def build_blob(patch, out, crate, target_dir, plan, stock, pdir, I):
         asm.append((open(os.path.join(pdir, h['stub'])).read() if h.get('stub') else STUB).format(n=n, addr=a, fn=h['functie'], old=old, txt=relocatable(old, a)))
         ld.append(f'fw_terug_{n} = {a + 4:#x};')
     asm.append('    .balign 4\n    .global stub_tab\nstub_tab:\n    .word ' + ', '.join(f'stub_{n}' for n in range(len(patch['hooks']))))
-    if os.environ.get('SNEL_GEHEUGEN', '0') != '0': asm.append(open(os.path.join(pdir, 'snelgeheugen.s')).read())          # OP-D2, aangezet door de starter; standaard uit
+    if S.SNEL_GEHEUGEN: asm.append(open(os.path.join(pdir, 'snelgeheugen.s')).read())          # OP-D2, aangezet door de starter; standaard uit
     open(gen + '/hooks.s', 'w').write('\n'.join(asm) + '\n')
     open(gen + '/patch.rs', 'w').write(bron(pdir) + constanten())
     open(gen + '/symbols.ld', 'w').write('\n'.join(ld) + '\n')
@@ -190,7 +192,7 @@ def main():
             if lo <= a < hi: fail(f'{a:#x}: patch blijft niet staan: {why}')
     os.mkdir(out); base, blob, syms = build_blob(patch, out, crate, tdir, plan, stock, pdir, I); open(out + '/blob.lst', 'w').write(LISTING)
     db, dm, data = i(I['data']['basis']), i(I['data']['maximum']), open(datap, 'rb').read()
-    if not 0x354000 <= db or db + dm > 0x4ec000 or len(data) > dm or db % 16: fail('gegevensgebied moet binnen 0x354000-0x4ec000 liggen')
+    if not 0x354000 <= db or db + dm > plaatsen.STIJL_EINDE or len(data) > dm or db % 16: fail('gegevensgebied moet binnen 0x354000-STIJL_EINDE liggen')
     if plan.overlap(db, db + dm) or any(stock[db:db + dm]): fail('gegevensgebied is niet vrij in het stock-image')
     open(out + '/data.bin', 'wb').write(data)
     for n, h in enumerate(patch['hooks']): print(f"  haak {i(h['adres']):#x} -> {h['functie']} (stub_{n} op {syms[f'stub_{n}'][0]:#x})")

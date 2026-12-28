@@ -2,7 +2,8 @@
 //! 3.82 heeft al een blad voor EDIT/SAVE CUSTOM SETTING: menu 0x2b, scherm 0x15, zes regels per bladzijde, keuzelijsten en de vraag "bewaren?".
 //! Wij hangen er eigen menuknopen in. Elke plaats waar dat blad naar het CUSTOM-geheugen of NAND zou schrijven, vangen wij af zolang het om een
 //! van onze knopen gaat (ons_blad). Een recept staat dus enkel in het RAM en op de kaart.
-use crate::{b, fw, gelijk, is_lijst, kaart, kopie, nu, r32, recept, scherm, st, teksten, w8, Frame, Keuze, BANK, KAARTBANK, KEUZE, LIJST, NAMEN, PLAATS};
+use crate::{b, fw, gelijk, is_lijst, kaart, kopie, nu, r32, recept, scherm, st, w8, Frame, Keuze, BANK, KAARTBANK, KEUZE, LIJST, NAMEN, PLAATS};
+use crate::plaatsen as P;
 use crate::recept::{LAAT, MAXN, N, PAR, REC};
 use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
 
@@ -164,7 +165,7 @@ pub unsafe extern "C" fn blad_begin() {
     i = 0; while i < PAG_N { PAG_CAMERA[i] = b(PAGINAS + i); i += 1; } PAG_ONS = false;
     #[cfg(feature = "voorc")] {          // moet er ook zonder STIJL.BIN zijn: Edit recipes toont dan de lijst, en OK kiest
         crate::KNOOP2[5] = addr_of!(LIJST) as u32; static EDIT: &[u8; 13] = b"Edit recipes\0";
-        let rij: [u32; 6] = [0x4f, EDIT.as_ptr() as u32, 0xff00_07c6, 0, 0, addr_of!(crate::LABELS) as u32]; kopie(0x14b_b000 + 24 * 0x4f, rij.as_ptr() as usize, 24);          // rijtabel van het opnamemenu (kopie van cc_menu.py): vrije rij
+        let rij: [u32; 6] = [0x4f, EDIT.as_ptr() as u32, 0xff00_07c6, 0, 0, addr_of!(crate::LABELS) as u32]; kopie(P::MENUTAB + 24 * 0x4f, rij.as_ptr() as usize, 24);          // rijtabel van het opnamemenu (kopie van cc_menu.py): vrije rij
     }
     #[cfg(feature = "films")] { MODULE = true; if ver() { crate::film::aan(true); } }          // de module kan later dan STIJL.BIN geladen worden
 }
@@ -207,8 +208,10 @@ unsafe fn lees(o: usize) -> i8 { #[cfg(feature = "films")] if o == 24 { return r
 unsafe fn som(a: usize) { let c = recept::crc(a, 60); write_volatile((a + 60) as *mut u32, c); }
 /// Aantal rijen met recepten, OFF inbegrepen (de rij NEW RECIPE niet).
 #[inline(always)] unsafe fn vol() -> usize { st!(rijen) as usize }
-pub static mut VRIJ: bool = false;      // is er plaats voor een nieuw recept (dan staat NEW RECIPE onderaan)? lijst_bouwen zet dit
+pub static mut VRIJ: bool = false;      // is er plaats voor een nieuw recept (dan staat NEW RECIPE onder Off)? lijst_bouwen zet dit
 #[inline(always)] pub unsafe fn plaats_vrij() -> bool { read_volatile(addr_of!(VRIJ)) }
+/// Zet New recipe (nummer k, na alle recepten) meteen onder Off.
+#[inline(never)] pub unsafe fn nieuw_regel(k: usize) { crate::naam_zetten(k, s!("New recipe").n as usize - 4); crate::regel_zetten(1, k); }
 /// Rijen in de lijst met NEW RECIPE erbij.
 #[inline(always)] pub unsafe fn rijen() -> u32 { st!(rijen) + plaats_vrij() as u32 }
 
@@ -233,7 +236,7 @@ unsafe fn vul_huidig() {
     zet(30, terug(&recept::KLEUR, h(0))); zet(31, terug(&recept::SCHERPTE, h(2)));
     zet(32, 2 - h(12) as i8); zet(33, 2 - h(4) as i8); #[cfg(not(feature = "ruisuit"))] zet(34, h(9) as i8 - 2); #[cfg(feature = "ruisuit")] zet(34, if h(9) == crate::ruis::UIT { recept::RUIS_UIT } else { h(9) as i8 - 2 });
     if h(8) != 0 && h(5) < 16 { zet(35, h(5) as i8); }                // automatische ISO bestaat niet in een recept: blijft wat de camera heeft
-    if r32(0xd000) == 0x4533_5058 { let e = |v: u32| match v { 1 => 1, 2 => 2, _ => 3 }; zet(42, e(r32(0xd008))); zet(44, e(r32(0xd00c))); }
+    if r32(P::EFFECTEN) == P::MERK_EFFECTEN as u32 { let e = |v: u32| match v { 1 => 1, 2 => 2, _ => 3 }; zet(42, e(r32(P::EFFECTEN + P::EF_HALATION))); zet(44, e(r32(P::EFFECTEN + P::EF_KORREL))); }
     som(werk());
 }
 unsafe fn bestaat(naam: usize) -> bool {
@@ -262,7 +265,7 @@ unsafe fn nieuw() { let mut i = 0; while i < REC { w8(werk() + i, 0); i += 1; } 
 /// Bij ons: rechts op een recept, en rechts of OK op NEW RECIPE. Dan staat het recept hierna klaar om te bewerken.
 #[inline(never)] unsafe fn blad_maken(param: u32, ok: u32) -> u32 {
     if param != 0xa3 || !is_lijst!(r32(DESC)) { return 0; }
-    let k = r32(CURSOR) as usize;
+    let k = onder_cursor() as usize;
     if k == 0 || k as u32 >= rijen() || kaart::wacht() { return 0; }          // wacht: bij het aanzetten staat er nog even de ingebouwde lijst; bewerken zou die over de lijst op de kaart schrijven
     if k >= vol() { nieuw(); } else if ok != 0 && alleen_kiezen() { return 0; } else { kopie(werk(), BANK + 64 + PLAATS[k] as usize * REC, REC); RIJ = k; }
     kopie(addr_of_mut!(OUD) as usize, werk(), REC); SLUIT = false; TERUG = k + 1;
@@ -445,5 +448,13 @@ pub unsafe extern "C" fn blad_waarde(f: *mut Frame) -> u32 {
     match p { 0x3ee..=0x3f4 | 0x3f7..=0x3fd => werk() as u32 + 4, 0x3f6 => s!("Save recipe").n, _ => 0 }
 }
 #[inline(always)] pub unsafe fn is_naam(p: u32) -> bool { p == werk() as u32 + 4 || p == addr_of!(NAAM_T) as u32 || p.wrapping_sub(addr_of!(LETTERS) as u32) < 2 * NTEKENS as u32 }
-/// Regel rechts onder de lijst.
-#[inline(always)] pub unsafe fn melding() -> Option<&'static [u8]> { if MISLUKT { Some(teksten::NIET) } else { None } }
+/// Nummer van de regel onder de cursor (zie lijst_bouwen); alles buiten de lijst telt als New recipe of verder.
+unsafe fn onder_cursor() -> u32 { r32(addr_of!(LIJST) as usize + 8 * r32(CURSOR) as usize).wrapping_sub(8) }
+/// Onder de lijst: geeft het nummer van het recept onder de cursor (0 = Off of New recipe) en zet in `m` een melding, als er een is.
+#[inline(never)] pub unsafe fn voet(m: &mut scherm::Regel) -> u32 {
+    let mut p = if MISLUKT { s!("Not saved on card").s } else if !plaats_vrij() { s!("List full (64)").s } else { s!("").s };          // vol: dan is er geen New recipe
+    while *p != 0 { m.teken(*p); p = p.add(1); }
+    let k = onder_cursor(); if k >= st!(rijen) { 0 } else { k }
+}
+/// "> Edit" onder de lijst: rechts opent het blad van het recept.
+#[inline(never)] pub unsafe fn pijl() { if r32(CURSOR) != 0 { let mut e = scherm::Regel::leeg(); let mut p = s!("> Edit").s; while *p != 0 { e.teken(*p); p = p.add(1); } scherm::schrijf(520, &e, 30); } }

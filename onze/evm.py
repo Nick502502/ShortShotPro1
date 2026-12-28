@@ -6,9 +6,10 @@ Geldt = stand M (0x21), geen B (daar neemt de camera altijd ISO 200) en ISO op e
               stand van het wiel, of 0 als het niet geldt. Zo klopt ze ook na wisselen van ISO, sluitertijd of stand
 3 het scherm  FUN_014654c8 tekent de schaal: als het geldt zoals in A (streepje, getal en teken van de correctie) in plaats van de meting van M
 Schakelaar EV_IN_M, standaard aan; 0 = byte-gelijk aan de kaart zonder dit bestand. De code staat in het gebied van de kaartmotor (alloc)."""
-import os, struct
+import struct
+import schakelaars as S
 from classic_chrome.engine.card import Part
-AAN = os.environ.get('EV_IN_M', '1') == '1'
+AAN = S.EV_IN_M
 MAG, STUUR, KOPIE, SCHAAL = 0xee7448, 0xef5f08, 0x782010, 0x14654e0
 INST = 0x9cb2fc          # instellingen van de opname: +4 stand, +8 soort film, +0x124 ISO, +0x134 correctie in derden, +0x148 sluitertijd (-1 = B)
 MAG_EERST, MAG_N, MAG_SOM = 0xe52db004, 15, 'f0b2f637b8f606760ff1d9d90b7a64d31bff4d3ab961f0c429d68baeeec5679e'          # SHA-256 van de woorden die er horen te staan

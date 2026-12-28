@@ -1,6 +1,6 @@
 """Eigen vectorbeelden voor de icoontabel (0x20e190). -> {nummer: (gvff, w, h, soort)}. Alleen vullingen, geen lijnen: hangt niet af van de lijnstijl van de GPU."""
 import os,sys,struct,json; W=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'; sys.path[:0]=[W+'py',W+'ref',W+'iconen']
-from kunst import *; from beknopt import Gv; import punten
+from kunst import *; from beknopt import Gv; import punten; import schakelaars as SCH
 OR=(14/15,10/15,4/15); TL=(5/15,12/15,11/15); BL=(7/15,11/15,1.0); PAN=1/15; BAR=.24; LN=6/15
 LEEG=(None,)
 def leeg(w,h): g=Gv(w,h); g.rechthoek(0,0,.01,.01,g.kleur(0,0,0,0)); return g.bytes(),w,h,2
@@ -40,7 +40,7 @@ CIJFER,CBASIS=38,66
 # Eigen nummers: beelden 0x694-0x6b1 zijn hele sluitertijden (125, 13, 500, ...) die 3.82 nergens meer noemt (ze zet losse cijfers); proef/vrijnummers.py kijkt dat na
 TELLER=[0x6a0,0x6a1,0x6a2,0x6a3,0x6a5,0x6a6,0x6a7,0x6a9,0x6aa,0x6ab]; TELLERPX=24; TABS=[0x6ac,0x6ad,0x6ae,0x6af]; VRIJ={*TELLER,*TABS}
 # Extra filmsimulaties (onze/films.py, crate/src/film.rs HUD en QB): nummers die 3.82 nergens noemt (proef/vrijnummers.py). FILMX = opnamescherm, FILMQ = vak in Q, FILMK = opnamescherm van K3
-if __import__('os').environ.get('FILMS_EXTRA','1')!='0':
+if SCH.FILMS_EXTRA:
     FILMX={0x718:'Cl.Neg',0x7a6:'Nostal',0x7ab:'Eterna',0x7bf:'Bleach',0x7c4:'Reala',0x7c9:'Acros',0x4f5:'A+Ye',0x658:'A+R',0x6d7:'A+G'}
     FILMQ={0x7eb:'Cl.Neg',0x5f3:'Nostal',0x7cd:'Eterna',0x7d7:'Bleach',0x49b:'Reala',0x49f:'Acros',0x467:'A+Ye',0x46b:'A+R',0x47b:'A+G'}
     FILMK=['CLASSIC NEG.','NOSTALGIC NEG.','ETERNA','BLEACH BYPASS','REALA ACE','ACROS','ACROS+YE','ACROS+R','ACROS+G']
@@ -63,7 +63,7 @@ STD=STDCIJFER+STDLETTER+STDREST; import drive; DRIVE=sorted(drive.NR.items()); W
 OPSTROOK={0x523,0x524,0x525,0x497,0x498,0x499,0x322}          # lichtmeting en batterij staan zelf in de strook
 # Nieuw opnamescherm in CUSTOM (K3). NR = nummers die de firmware in CUSTOM nooit tekent (t/k3-nummers.py, proef/vrijnummers_k3.py, en gekeurd in proef/opname_nieuw.py);
 # met de vlag KN (nummer|KN) erbij gelden ze enkel op dit scherm (patch/dunne-ui/opname.rs). K3BEELD = lijst van die nummers, K3_... = plaats in die lijst.
-NIEUW=__import__('os').environ.get('OPNAME','1')!='0'; KN=0xC000; GRIJS=.80; KPX=17          # KN = LIVE en ZOEK samen: die twee sluiten elkaar uit, dus deze vlag is vrij
+NIEUW=SCH.OPNAME; KN=0xC000; GRIJS=.80; KPX=17          # KN = LIVE en ZOEK samen: die twee sluiten elkaar uit, dus deze vlag is vrij
 NR=[0x25b,0x2a2,0x2a4,0x2a5,0x2a6,0x2a8,0x305,0x332,0x371,0x578,0x5c5,0x5d1,0x5d2,0x5d4,0x5d5,0x5d6,0x5fc,0x6fc,0x6fe,0x701,0x709,0x7f4,0x7fe,0x7ff,0x800,0x801,0x802,  # plaatshouders "??"
     0x65b,0x65d,0x65e,0x660,0x661,0x670,  # nergens genoemd
     *range(0x40d,0x41a),0x42c,0x3c0]      # grote cijfers, '1/' en F van INFO DISPLAY: enkel getekend bij DISP-stand 4

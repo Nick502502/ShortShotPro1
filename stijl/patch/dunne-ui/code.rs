@@ -39,7 +39,7 @@ static NIB: [u32; 16] = [0, 0x1db71064, 0x3b6e20c8, 0x26d930ac, 0x76dc4190, 0x6b
     0xedb88320, 0xf00f9344, 0xd6d6a3e8, 0xcb61b38c, 0x9b64c2b0, 0x86d3d2d4, 0xa00ae278, 0xbdbdf21c];
 #[inline(never)]
 unsafe fn crc(a: u32, n: u32) -> u32 {
-    if SNEL_SOM { let c = woorden(a, n >> 2, false); let mut p = a + (n & !3); let mut c = c; while p < a + n { c = stap(c ^ r8(p)); p += 1; } return !c; }
+    if SNEL_SOM { return meng(a, n, 0); }
     let mut c = !0u32; let mut p = a; let t = addr_of!(NIB) as u32;
     while p < a + n { c ^= r8(p); c = r32(t + (c & 15) * 4) ^ (c >> 4); c = r32(t + (c & 15) * 4) ^ (c >> 4); p += 1; }
     !c
@@ -48,20 +48,15 @@ unsafe fn crc(a: u32, n: u32) -> u32 {
 /// Controlegetal van de taalbank waarbij elke verwijzing binnen de bank als nul telt: een kaart mag een teksttitel naar een eigen tekst achteraan
 /// de bank laten wijzen (CLASSIC CHROME), de teksten van Fujifilm zelf moeten precies de bekende zijn.
 unsafe fn crc_bank(n: u32) -> u32 {
-    if SNEL_SOM { return !woorden(BANK, n + 3 >> 2, true); }
+    if SNEL_SOM { return meng(BANK, n, BANK); }
     let mut c = !0u32; let mut p = BANK; let t = addr_of!(NIB) as u32;
     while p < BANK + n { let v = r32(p); c ^= if v >= BANK && v < BANKEIND { 0 } else { v }; for _ in 0..8 { c = r32(t + (c & 15) * 4) ^ (c >> 4); } p += 4; }
     !c
 }
 
-/// SNEL_SOM: de tabel van 256 woorden waarmee de starter dit bestand zelf keurde (STAND.tab, keten/starter); ze staat er dus altijd voor wij hier komen.
-#[inline(always)] unsafe fn stap(c: u32) -> u32 { r32(r32(0x3f034) + (c & 255) * 4) ^ (c >> 8) }
-#[inline(never)]
-unsafe fn woorden(a: u32, n: u32, bank: bool) -> u32 {
-    let t = r32(0x3f034); let mut c = !0u32;
-    for i in 0..n { let v = r32(a + 4 * i); c ^= if bank && v >= BANK && v < BANKEIND { 0 } else { v }; for _ in 0..4 { c = r32(t + (c & 255) * 4) ^ (c >> 8); } }
-    c
-}
+/// SNEL_SOM: mengsom van drie opdrachten per woord, zelfde als de starter en stijl/py/meng.py.
+core::arch::global_asm!(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../gedeeld/meng.s")), options(raw));
+extern "C" { fn meng(a: u32, n: u32, bank: u32) -> u32; }
 /// SNEL_SOM: optelsom van het gegevensblok, moet 0 zijn (K_SOM in py/bouwdata.py). De starter keurde het hele bestand net nog met het controlegetal; dit toont of er sindsdien iets overschreven is.
 #[inline(never)]
 unsafe fn optelsom(a: u32, n: u32) -> u32 {
@@ -302,7 +297,7 @@ static mut BALK: bool = false;          // tekent FUN_0145bbd0 nu een witte kop?
 pub unsafe extern "C" fn hook_kleur(f: *mut Frame) {
     if (*f).lr == 0x147fae0 && (*f).r0 & 0xff == 108 && actief() { (*f).r0 = 94; return; }       // tekst op die strook
     if V43 && (*f).lr == 0x145bcec && matches!((*f).r2 & 0xff, 8 | 32) && read_volatile(addr_of!(BALK)) { (*f).r0 = 7; (*f).r2 = 17; return; }          // pictogram in die kop
-    if ROOD_DONKER && V43 && actief() {
+    if V43 && actief() {
         let (l, k) = ((*f).lr, (*f).r0 & 0xff); let w = r32(f as u32 + 32 + 4);
         // rand van het blad (FUN_01470ac0): zelfde kleuren als het donkere blad van de camera zelf (FUN_01470cb4)
         if l >= 0x147_0ac0 && l < 0x147_0cb4 && read_volatile(addr_of!(VRAAG)) { let (a, r) = match k { 0x39 => (0x62, 0x58), 0x1c => (0x58, 0), _ => (0, 0x58) }; (*f).r0 = a; (*f).r2 = r; return; }
@@ -337,7 +332,7 @@ pub unsafe extern "C" fn hook_kleur(f: *mut Frame) {
 pub unsafe extern "C" fn hook_vak(f: *mut Frame) {
     let sp = f as u32 + 32;                              // de stub zette 8 woorden op de stack; daarboven staan argument 5, 6 en 7
     let k = r32(sp + 4) & 0xff; let l = (*f).lr;
-    if ROOD_DONKER && V43 {
+    if V43 {
         if l >= 0x147_0ac0 && l < 0x147_0cb4 { if k == 0 || k == 0x39 { write_volatile(addr_of_mut!(VRAAG), rood(r32(sp + 32))); } }          // sp + 32 = terugkeeradres van FUN_01470ac0
         else if k == 0x1c && rood(l) && actief() { w32(sp + 4, 0x58); return; }
         else if l == 0x145ad10 && k == 6 && r32(sp) & 0xff == 0x10 && actief() { w32(sp + 4, 17); return; }          // rode kop

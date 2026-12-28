@@ -76,6 +76,10 @@ pub unsafe fn wit() -> u32 { OPKAART[4] >> 30 & 1 }
 #[cfg(feature = "preview")]
 pub unsafe fn preview() -> u32 { OPKAART[2] >> 31 }
 
+/// Bit 30 van datzelfde woord = livebeeld in zwart-wit; in oude bestanden is dat 0 = Off.
+#[cfg(feature = "zwartwit")]
+pub unsafe fn zwartwit() -> u32 { OPKAART[2] >> 30 & 1 }
+
 /// Schrijft de stand weg als ze anders is dan op de kaart. Nooit gekozen en geen bestand: niets schrijven.
 pub unsafe fn vastleggen(halation: u32, korrel: u32, ms: u32, rijen: u32, klok: u32) {
     // de meting gaat mee als er gerekend is; anders blijft de vorige staan
@@ -84,6 +88,8 @@ pub unsafe fn vastleggen(halation: u32, korrel: u32, ms: u32, rijen: u32, klok: 
     let s = [s[0], s[1], s[2], s[3], s[4] & 0x3fff_ffff | st!(wit) << 30];
     #[cfg(feature = "preview")]
     let s = [s[0], s[1], s[2] & 0x7fff_ffff | st!(preview) << 31, s[3], s[4]];
+    #[cfg(feature = "zwartwit")]
+    let s = [s[0], s[1], s[2] & 0xbfff_ffff | st!(zwartwit) << 30, s[3], s[4]];
     #[cfg(feature = "foto")]
     let s = [s[0], s[1], s[2], s[3], s[4] & 0x7fff_ffff | st!(foto) << 31, if st!(blok) != 0 { r32(buf() + 36) } else { 0 }];
     if s == OPKAART || s == GEPROBEERD { return }

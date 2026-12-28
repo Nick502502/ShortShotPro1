@@ -8,6 +8,7 @@
 //!   werk   kern 1, vaste uitvoertaak, prioriteit 0xe: alles van de firmware gaat voor
 //! De witte rand van de beeldchip blijft uit zolang `rood` 1 is (ef/src/hooks-peak.s). Half indrukken, een foto, terugkijken, een open menu, HDMI: toon laat alles door en werk stopt binnen een rij. Alles gedeeld staat in PK en gaat langs het venster zonder cache.
 use crate::{dsb, r32, w32, ONG};
+use crate::plaatsen::{PEAK, PEAK_EINDE};
 use core::ptr::{addr_of, addr_of_mut};
 macro_rules! pk { ($v:ident) => { r32(addr_of!((*PK).$v) as usize | ONG) }; ($v:ident = $x:expr) => { w32(addr_of_mut!((*PK).$v) as usize | ONG, $x) }; }
 #[repr(C, align(64))]
@@ -50,7 +51,8 @@ pub struct Pk {
     pub slecht: u32,         // +8c tellingen na elkaar met te veel late beelden
 }
 /// Achter de kaart met bits, buiten STIJL.BIN: zo blijven de gegevens van dat bestand in het geheugen zoals op de kaart (proef opstart). Enkel langs het venster zonder cache.
-const PK: *mut Pk = 0xdf_5080 as *mut Pk;
+const PK: *mut Pk = (PEAK + 0x5080) as *mut Pk;
+const _: () = assert!(BITS + 64 * RIJEN as usize <= PEAK + 0x5080 && PEAK + 0x5080 + core::mem::size_of::<Pk>() <= PEAK_EINDE);
 /// Een keer per start, voor het vaste deel ons kent (ef/src/menu.rs): in dit geheugen staat na het aanzetten zomaar iets.
 pub unsafe extern "C" fn begin() { let mut i = 0; while i < core::mem::size_of::<Pk>() { w32(PK as usize + ONG + i, 0); i += 4; } pk!(t = 40); pk!(stuk = 4); pk!(vers = 1); dsb(); }
 /// Adres voor de tabel KOP (het vaste deel schrijft er de vlag van de firmware in).
@@ -58,12 +60,12 @@ pub const fn plaats() -> *mut Pk { PK }
 
 const RING: u32 = 0x0242_0000; const PLAATS: u32 = 0xe_a600; const N: u32 = 8;
 const LAAG: usize = 0xa4_3f8c;                                          // instellingen van de videolaag (kopie van de firmware): +0 bit 0 aan, +0x18 laatste punt (x << 16 | y)
-const BUF: usize = 0xdf_0400;                                           // einde van de regelbuffer (0xdf0000-0xdf0400), enkel kern 1
-const BITS: usize = 0xdf_0400;                                          // kaart met rode cellen, 64 bytes per celrij, hoogstens 304 rijen; daarachter een rij kladruimte. Enkel kern 1
-const RIJEN: u32 = 304; const KLAD: usize = BITS + 64 * RIJEN as usize; const BAND: u32 = 16;
+const BUF: usize = PEAK + 0x400;                                        // einde van de regelbuffer (0xdf0000-0xdf0400), enkel kern 1
+const BITS: usize = PEAK + 0x400;                                       // kaart met rode cellen, 64 bytes per celrij, hoogstens 304 rijen. Enkel kern 1
+const RIJEN: u32 = 304; const BAND: u32 = 16;
 const TOESTAND: usize = 0x13f_22c0;                                     // taak 40: 4 = livebeeld; half indrukken 7 en 8, optische zoeker 1
 const WENS: usize = 0x13a_0a18;                                        // de firmware wil peaking: scherpstellen op M en MF ASSIST op peaking; half ingedrukt zet ze dit zelf op 0
-extern "C" { fn pk_rij(rij: usize, buf: usize, t: u32, bits: usize) -> u32; fn pk_stempel(beeld: usize, bits: usize, regel: u32, rijen: u32, woorden: u32); }
+extern "C" { fn pk_rij(rij: usize, buf: usize, t: u32, bits: usize) -> u32; fn pk_vul(rij: usize, buf: usize); fn pk_stempel(beeld: usize, bits: usize, regel: u32, rijen: u32, woorden: u32); }
 
 unsafe fn mag(scherm: u32) -> bool {
     scherm == 1 && r32(TOESTAND) == 4 && r32(LAAG) & 1 != 0 && r32(WENS) != 0 && pk!(rood) != 0 && r32(0x9d_16b8) == 0 && r32(0xfff8_9014) & 4 != 0
@@ -127,8 +129,8 @@ unsafe fn beeld() -> bool {
     let (mut band, stuk) = (pk!(band), pk!(stuk)); let mut k = 0;
     while k < stuk && k < banden {
         let mut r = band * BAND; let eind = if r + BAND < rijen { r + BAND } else { rijen }; let t4 = pk!(t) * 0x0101_0101; let mut n = 0;
-        // de rij voor de band vult enkel de buffer (met drempel 255 blijft er niets over); de allereerste rij heeft geen rij erboven
-        pk_rij((b + 2 * (if r == 0 { 0 } else { r - 1 }) * regel) as usize, buf, !0, KLAD); if r == 0 { r = 1; }
+        // de rij voor de band moet in de buffer staan; sluit de band aan op de vorige, dan staat ze er al. De allereerste rij heeft geen rij erboven
+        if k == 0 || r == 0 { pk_vul((b + 2 * (if r == 0 { 0 } else { r - 1 }) * regel) as usize, buf); } if r == 0 { r = 1; }
         while r < eind {
             if pk!(aan) == 0 || r32(0xfff8_9014) & 4 == 0 { return false }
             n += pk_rij((b + 2 * r * regel) as usize, buf, t4, BITS + 64 * r as usize); r += 1;

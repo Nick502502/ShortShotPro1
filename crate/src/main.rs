@@ -4,8 +4,10 @@
 #![no_std]
 #![no_main]
 use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
+#[macro_use] #[path = "../../gedeeld/klok.rs"] mod klok;
 #[cfg(feature = "bewerk")] mod blad;
 #[path = "../../gedeeld/anderen.rs"] mod anderen;
+#[path = "../../gedeeld/plaatsen.rs"] #[allow(dead_code)] mod plaatsen;
 #[path = "../../gedeeld/pad.rs"] mod pad;
 #[path = "../../gedeeld/bestand.rs"] mod bestand;
 mod kaart;
@@ -68,6 +70,7 @@ pub struct Stand {
 #[no_mangle]
 #[link_section = ".mod_stand"]
 pub static mut STAND: Stand = Stand { magic: *b"XP3R", versie: 4, rijen: 1, rij: 0, geladen: 0, loopt: 0, controleer: 0, hersteld: 0, films: 0, knoop: 0, kaart_nieuw: 0, kaart: 0, bezig: 0, gelezen: 0, geschreven: 0, schrijffout: 0 };
+const _: () = { use core::mem::offset_of as o; use plaatsen::*; assert!(o!(Stand, loopt) == RE_LOOPT && o!(Stand, kaart_nieuw) == RE_KAART_NIEUW && o!(Stand, bezig) == RE_BEZIG && o!(Stand, gelezen) == RE_GELEZEN); };
 #[macro_export]
 macro_rules! st { ($v:ident) => { core::ptr::read_volatile(core::ptr::addr_of!($crate::STAND.$v)) }; ($v:ident = $x:expr) => { core::ptr::write_volatile(core::ptr::addr_of_mut!($crate::STAND.$v), $x) }; }
 
@@ -129,15 +132,15 @@ unsafe fn nu(p: u16) -> u8 {
 unsafe fn shift_vernieuwen() { let f: unsafe extern "C" fn(u32) = fw(0x78_69a4); f(live(4)) }
 /// De shift van een recept geldt pas op een foto als de opnametaak (3) hem kent. Bij een menu stuurt de firmware haar instellingen zelf door (FUN_00ef5eec, bericht 0x20c); na het
 /// aanzetten is er geen menu, dan doen wij dat. Terwijl het opnamescherm nog start, gooit de opnametaak dat bericht weg; is ze klaar, dan meldt ze 0x839. Dus opnieuw bij die melding,
-/// en anders hoogstens tien keer per seconde (elk bericht wekt ons weer), tot haar eigen kopie (0x122705c + 0xdc) klopt. DOORGEVEN = pogingen die nog mogen.
+/// en anders hoogstens een keer per seconde, nooit in de eerste seconde (elk bericht wekt ons weer), tot haar eigen kopie (0x122705c + 0xdc) klopt. DOORGEVEN = pogingen die nog mogen.
 #[cfg(feature = "bewerk")] static mut DOORGEVEN: u32 = 0;
 #[cfg(feature = "bewerk")] static mut DOORGEVEN_T: u32 = 0;
 #[cfg(feature = "bewerk")] unsafe fn shift_doorgeven() {
     if DOORGEVEN == 0 || r32(0x9c_f4b0) != 3 { return; }
     shift_vernieuwen();
     if gelijk(0x122_7138, LIVE + 0xdc, 24) { DOORGEVEN = 0; return; }
-    let klok: unsafe extern "C" fn(*mut u32) = fw(0x96_a2e8); let mut t = 0u32; klok(&mut t);          // ms
-    if r32(0x9c_c040) != 0x839 && t.wrapping_sub(DOORGEVEN_T) < 100 { return; }
+    tikken!(t);
+    if r32(0x9c_c040) != 0x839 && t.wrapping_sub(DOORGEVEN_T) < klok::ms(1000) { return; }
     DOORGEVEN_T = t; DOORGEVEN -= 1;
     let f: unsafe extern "C" fn() -> i32 = fw(0xef_5eec); f();
 }
@@ -150,24 +153,26 @@ unsafe fn eigen_shift(as_: u32) -> i32 {
 unsafe fn keuze_adres() -> usize { addr_of!(KEUZE.recept) as usize }
 
 // ---------- lijst ----------
-#[cfg(feature = "bewerk")] static NIEUW_NAAM: [u8; 11] = *b"New recipe\0";
 /// Vult lijst, namen en de volgorde uit de actieve bank. Kapotte recepten slaan we over.
+/// Een regel heeft een nummer (de waarde - 8: 0 = Off, 1.. = recepten, `rijen` = New recipe) en een plaats in het beeld (0x9d1258). New recipe staat meteen onder Off,
+/// dus de recepten staan een plaats verder dan hun nummer; van plaats naar nummer gaat langs LIJST (blad::onder_cursor). De camera neemt de tekst op plaats (LABELS), al het andere op nummer (NAMEN, PLAATS). Is er geen New recipe, dan zijn plaats en nummer gelijk.
 unsafe fn lijst_bouwen() {
     let n = match recept::aantal(BANK) { Ok(n) => n, Err(_) => 0 };
+    #[cfg(feature = "bewerk")] { blad::VRIJ = blad::ver() && n < MAXN; }
     let mut k = 1usize; let mut i = 0;
     while i < n && k <= MAXN {
         let a = BANK + 64 + i * REC;
         if recept::lees(a, st!(films)).is_some() { PLAATS[k] = i as u8; naam_zetten(k, a); rij_zetten(k); k += 1; }
         i += 1;
     }
-    write_volatile(addr_of_mut!(LIJST[k]), [0x7fff_fffe, 0]);
     st!(rijen = k as u32);
-    #[cfg(feature = "bewerk")] if { blad::VRIJ = blad::ver() && BANK != 0 && n < MAXN && k <= MAXN; blad::VRIJ } {                  // onderaan: een nieuw recept maken
-        naam_zetten(k, NIEUW_NAAM.as_ptr() as usize - 4); rij_zetten(k); write_volatile(addr_of_mut!(LIJST[k + 1]), [0x7fff_fffe, 0]);
-    }
+    #[cfg(feature = "bewerk")] if blad::plaats_vrij() { blad::nieuw_regel(k); k += 1; }
+    write_volatile(addr_of_mut!(LIJST[k]), [0x7fff_fffe, 0]);
     rij_zoeken();
 }
-unsafe fn rij_zetten(k: usize) { write_volatile(addr_of_mut!(LIJST[k]), [8 + k as u32, onder(k)]); LABELS[k] = addr_of!(NAMEN[k]) as u32; }
+unsafe fn regel_zetten(plaats: usize, k: usize) { write_volatile(addr_of_mut!(LIJST[plaats]), [8 + k as u32, onder(k)]); LABELS[plaats] = addr_of!(NAMEN[k]) as u32; }
+#[cfg(feature = "bewerk")] unsafe fn rij_zetten(k: usize) { regel_zetten(if k != 0 && blad::plaats_vrij() { k + 1 } else { k }, k) }
+#[cfg(not(feature = "bewerk"))] unsafe fn rij_zetten(k: usize) { regel_zetten(k, k) }
 /// Menuknoop onder een rij: het blad van dat recept.
 #[cfg(feature = "bewerk")] unsafe fn onder(k: usize) -> u32 { blad::regel(k) }
 #[cfg(not(feature = "bewerk"))] unsafe fn onder(_k: usize) -> u32 { 0 }
@@ -211,7 +216,7 @@ pub unsafe extern "C" fn cursor_bepalen(f: *mut Frame) -> u32 {
     let d = r32((*f).r3 as usize); let ons = is_lijst!(d);
     if !ons { return 0; }
     if (*f).r0 == 7 { openen(); #[cfg(feature = "bewerk")] if blad::ver() { blad::lijst_open(); } scherm::vakmaat(alle_rijen()); }
-    #[cfg(feature = "voorc")] if d == Q_KNOOP && blad::plaats_vrij() { write_volatile((0x9d_1404 + 4 * st!(rijen) as usize) as *mut u32, 2); }          // in Q is er geen rij New recipe
+    #[cfg(feature = "voorc")] if d == Q_KNOOP && blad::plaats_vrij() { write_volatile(0x9d_1408 as *mut u32, 2); }          // in Q is er geen rij New recipe (plaats 1): het wiel gaat van Off meteen naar het eerste recept
     (*f).r0 = 8 + st!(rij);
     1
 }
@@ -373,9 +378,9 @@ pub unsafe extern "C" fn hoofdlus() {
     }
     #[cfg(feature = "macroknop")] if st!(bezig) == 0 && st!(hersteld) != 0 { knop::ronde(); }
 }
-/// Het blad staat in STIJL.BIN: het telt mee zodra de starter (0x3f000) dat bestand gelezen en goedgekeurd heeft (stand 2 of 3). Dan staat ook New recipe onder de lijst.
+/// Het blad staat in STIJL.BIN: het telt mee zodra de starter (0x3f000) dat bestand gelezen en goedgekeurd heeft (stand 2 of 3). Dan staat ook New recipe in de lijst.
 #[cfg(feature = "bewerk")] unsafe fn ronde_ver() {
-    let v = r32(0x3_f000) == 0x5453_5058 && matches!(r32(0x3_f004), 2 | 3);
+    let v = r32(plaatsen::STARTER) == plaatsen::MERK_STARTER as u32 && matches!(r32(plaatsen::STARTER + plaatsen::ST_STAND), 2 | 3);
     if v == blad::ver() || r32(0x9d_16b8) != 0 { return; }          // niet met een open menu
     if v { blad::tabellen(); #[cfg(feature = "films")] film::aan(false); } write_volatile(addr_of_mut!(blad::VER), v); lijst_bouwen();
 }

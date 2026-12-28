@@ -1,6 +1,6 @@
 # Manual
 
-**Read the warning in [README.md](README.md) first: this is barely tested on real cameras.** One tester reports that an earlier preview build of 4.4 starts and takes normal photos. This release, 4.5, has not run on a real camera yet. Everything new in it has only been tried in an emulator, without a complete test round on this exact card (see "Testing" in the README).
+**Read the warning in [README.md](README.md) first: this is barely tested on real cameras.** One tester reports that an earlier preview build of 4.4 starts and takes normal photos. This release, 4.6, has not run on a real camera yet. Everything new in 4.5 and 4.6 has only been tried in an emulator (see "Testing" in the README).
 
 The order is: prepare, four test cards, and only then ShortShotPro1. **Stop at every result that is not in the tables below**, and report it.
 
@@ -115,16 +115,22 @@ Fills the memory that ShortShotPro1 wants to use with a pattern, and keeps check
 
 ## ShortShotPro1
 
-Only after the four test cards. Copy the contents of `build/cards/ShortShotPro1`: `ffboot.bin`, `ffsys.bin` and the folder `SHOTPRO`. Start from the card as above. It works if the menu has a page **Extra** (tab with three sliders). In 4.5 that page has seven lines, from Halation to Recipes.
+Only after the four test cards. Copy the contents of `build/cards/ShortShotPro1`: `ffboot.bin`, `ffsys.bin` and the folder `SHOTPRO`. Start from the card as above. It works if the menu has a page **Extra** (tab with three sliders). In 4.6 that page has seven lines: Halation, Grain, Effects on photos, Peaking, View in black & white, 4:3 preview and Recipes.
 
-**Coming from 4.4?** The test cards are the same, and card 4 also covers the memory that 4.5 adds: if all four were good, you need not repeat them. Copy your own `SHOTPRO/RECEPTEN.BIN` to the computer first. Then replace **both** `ffboot.bin` and `STIJL.BIN`, put your `RECEPTEN.BIN` back, and take the battery out for ten seconds before you start.
+**Coming from 4.4 or 4.5?** The test cards are the same, and card 4 covers all the memory that 4.6 uses: if all four were good, you need not repeat them. Copy your own `SHOTPRO/RECEPTEN.BIN` to the computer first, and `EFFECT.BIN` and `FNKNOP.BIN` too if you want to keep your choices on the page Extra and for the MACRO button. Then replace **both** `ffboot.bin` and `STIJL.BIN`, put your own files back, and take the battery out for ten seconds before you start. If you see View in black & white on the page Extra, 4.6 is running.
 
 ### Recipes
 
 - **Choose:** MENU/OK, Extra, Recipes. Or Recipes in the shooting menu. Or Q: turn the command dial on the first field. Off = your own settings.
 - **Shortcut:** hold Fn (or MENU, FUNCTION (Fn) SETTING) and choose Recipes. After that, a short press on Fn opens the list. Without the card that choice is called SELECT CUSTOM SETTING again.
-- **Edit:** go to a recipe and press right. Or Edit recipes in the shooting menu, or hold Q for three seconds; there OK opens the sheet too. Right opens the choices of a line. Keep = whatever the camera itself is set to. BACK asks "Save recipe": choose OK. Only then is it saved.
-- **New recipe**, at the bottom of the list, starts from the current settings. Copy recipe and Delete recipe are at the bottom of the sheet.
+- **Edit:** go to a recipe and press right. Or Edit recipes in the shooting menu, or hold Q for three seconds; there OK opens the sheet too. Right opens the choices of a line. Keep = whatever the camera itself is set to. BACK asks "Save recipe", with Cancel selected: choose OK. Only then is it saved.
+- **Make a new recipe, step by step:**
+  1. MENU/OK, page Extra, Recipes, MENU/OK. (Or Edit recipes in the shooting menu.)
+  2. Go to **New recipe**, the second line, right below Off. Press MENU/OK.
+  3. You see a sheet called "My recipe 1" with the current settings of the camera. Go to a line, press right, choose a value, press MENU/OK.
+  4. Press DISP/BACK. The camera asks "Save recipe", with **Cancel** selected. Press up to select OK, then MENU/OK. Only now is it saved.
+  5. You are back in the list, on your new recipe. MENU/OK uses it.
+- New recipe is not in the Q menu. The list holds 64 recipes; when it is full it says "List full (64)" and New recipe is gone until you delete one. Copy recipe and Delete recipe are at the bottom of the sheet.
 - **Rename:** up and down choose the letter, left and right move, OK is done. At most 20 letters.
 - "Not saved on card": your change lasts until you switch off.
 - The list is in `SHOTPRO/RECEPTEN.BIN`, a copy in `RECEPTEN.BAK`. If the first is damaged, the camera uses the copy; without both, the 15 built-in recipes.
@@ -144,7 +150,7 @@ The sixth line of NOISE REDUCTION, below -2. In the Q menu: one click past -2. I
 
 ### Manual focus
 
-- **Red peaking:** focus switch on M, MF ASSIST on FOCUS PEAK HIGHLIGHT. On the page Extra, choose **Peaking color** (White, Red; starts as Red) and **Peaking strength** (Low, High). It works on the LCD and in the electronic viewfinder, disappears on a half press and never ends up in the photo. Movies and HDMI keep the white peaking. If red flickers in bright light, choose White and report it. With a lot of noise, High can mark parts that are not sharp: use Low.
+- **Red peaking:** focus switch on M, MF ASSIST on FOCUS PEAK HIGHLIGHT. On the page Extra, choose **Peaking**: White low, White high, Red low or Red high (starts as Red high). It works on the LCD and in the electronic viewfinder, disappears on a half press and never ends up in the photo. Movies and HDMI keep the white peaking. If red flickers in bright light, choose White and report it. With a lot of noise, high can mark parts that are not sharp: use low.
 - **Magnifier in the optical viewfinder:** hold the command dial. The electronic viewfinder shows the magnifier until you let go. A short press leaves it on, as before. A half press always takes you back. Holding the dial no longer switches MF ASSIST in the optical viewfinder.
 - **Contrast bar in the optical viewfinder:** with MF ASSIST on FOCUS PEAK HIGHLIGHT, a bar appears under the AF frame. Turn past the sharpest point and back: green means you are there again. The first time it stays white, because the camera does not know the highest point yet. A half press starts over. MF ASSIST on STANDARD: no bar. Treat it as a hint; the magnifier is the real check.
 
@@ -159,6 +165,10 @@ Fixed shutter speed, fixed aperture, ISO on one of the AUTO settings: the exposu
 ### MACRO button
 
 Hold it for a second and a half for a list of 16 choices, including Recipes. Or use the third line of FUNCTION (Fn) SETTING. After that, a short press does what you chose; it starts as MACRO. The macro strip now opens when you release the button. The choice is stored in `SHOTPRO/FNKNOP.BIN`, with a copy in `FNKNOP.BAK`.
+
+### View in black & white
+
+Page Extra, **View in black & white** (Off, On; starts as Off). The live view is black and white on the LCD and in the electronic viewfinder, with every film simulation and recipe. The photo, the RAF, the image after the shot and playback stay in color. Only the color goes away: brightness and contrast are those of the film you chose. Red peaking stays red. Not in Movie and Panorama, and nothing changes in the optical viewfinder. Not known yet: how it looks on a real camera. First test: Velvia, On, RAW+JPEG. The live view should be gray, the image after the shot and playback in color.
 
 ### 4:3 preview
 

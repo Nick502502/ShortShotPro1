@@ -6,9 +6,10 @@
              tijd. Kader en balk worden groen als het contrast terug bij het hoogste is NADAT je er voorbij gedraaid bent: zonder contacten kent de camera het maximum niet vooraf.
 Hier wordt geen enkel hardwareblok aangeraakt: enkel gelezen (instellingen, meetwaarde, ontspanknop) en getekend met de rechthoek van de firmware. Alles loopt op kern 0.
 Schakelaar ZOEKER_MF, standaard aan; 0 = byte-gelijk aan de kaart zonder dit bestand."""
-import os, struct
+import struct
+import schakelaars as S
 from classic_chrome.engine.card import Part
-AAN = os.environ.get('ZOEKER_MF', '1') == '1'
+AAN = S.ZOEKER_MF
 TOETS, METING, KADER = 0x859d84, 0x10e87f8, 0x1455300
 POST, METEN, RECHTHOEK, HERTEKEN = 0x859a74, 0x11111e0, 0x14339b8, 0xfa45f8
 STAPPEN = 12

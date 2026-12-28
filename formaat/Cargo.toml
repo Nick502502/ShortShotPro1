@@ -11,6 +11,9 @@ path = "src/main.rs"
 test = false
 bench = false
 
+[features]
+snelsom = []          # STIJL.BIN keuren met de mengsom van de starter (gedeeld/meng.s)
+
 [profile.release]
 opt-level = "s"
 lto = true

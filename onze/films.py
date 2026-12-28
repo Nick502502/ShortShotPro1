@@ -2,6 +2,7 @@
 Schakelaar FILMS_EXTRA, standaard aan; 0 = kaart byte-gelijk aan die zonder. De camera zelf staat op PROVIA of MONOCHROME en krijgt nooit een onbekende film; onze keuze staat ernaast.
 De code en de tabellen staan in STIJL.BIN (crate/src/film.rs); hier: de sprongen erheen. Zonder goedgekeurd STIJL.BIN blijft alles zoals zonder dit deel."""
 import struct
+import plaatsen as P
 from classic_chrome.engine.card import Part
 
 B, BL = 0xea000000, 0xeb000000
@@ -20,7 +21,7 @@ CAP = {0x147c748: 0xe3540009, 0x147c61c: 0xe3540009}            # cmp r4, #9: ho
 INFO, DETAIL = 0x1439630, 0x1469cac                             # weergave: hier springt WeergaveFilm (onze/bouw.py) naar haar stukjes
 WAARDE = 0x146ef68                                             # begin van FUN_0146ef68(rij): hier springen de recepten al heen (h_waarde, of h_waarde2 met voorc)
 LAATSTE = 19
-TAB = (0x34a00, 0x34a00 + 6 * 4 * 20 + 80)                    # zes tabellen van 20 woorden en tellers (film.rs: TAB, VOOR, GETOOND), pas gevuld als de camera loopt
+TAB = (P.FILMTAB, P.FILMTAB_EINDE)                    # zes tabellen van 20 woorden en tellers (film.rs: TAB, VOOR, GETOOND), pas gevuld als de camera loopt
 
 
 class Films(Part):
@@ -33,7 +34,7 @@ class Films(Part):
         for a, (t, n) in AANROEP.items(): fw.expect(a, r._bl_word(a, t), n)
         assert __import__('hashlib').sha256(struct.pack('<4I', *fw.words(0x10c4fbc, 4))).hexdigest() == '99da917e531ad057309057409ea105c47a8d6544b78fc67073e28a360c7872a0'          # de laatst getoonde film staat op 0x13a0974 + 0x14 (film_nieuw)
         fw.expect(RESET[0], r._bl_word(*RESET), 'Reset'); fw.expect(*BLAD, 'blad van FILM SIMULATION BKT'); assert fw.word(0x143e120) == 0xe2843006 and fw.word(0x143e128) == 0xc3a03009
-        assert s['FILMSTAND'] == 0x35040, hex(s['FILMSTAND'])          # vaste plaats: stijl/patch/dunne-ui/opname.rs leest haar
+        assert s['FILMSTAND'] == P.FILMSTAND, hex(s['FILMSTAND'])          # vaste plaats: stijl/patch/dunne-ui/opname.rs leest haar
         # onze lijsten beginnen met die van de camera, met Classic Chrome erachter
         d = lambda n, k: self.lees(s[n], k); E = 0x7ffffffe
         for n, a, k in (('FILM_LIJST', 0x779a84, 10), ('FILM_LIJST', 0x77b908, 10), ('FILM_LIJST', 0x77917c, 10), ('FILM_LIJST', 0x77a4d4, 10), ('FILM_LIJST', 0x7759e4, 10), ('FILM_LIJST_RAW', 0x779cf4, 10)):
@@ -62,7 +63,7 @@ class Films(Part):
         struct.pack_into('<2I', L, self.rec.sym['FX_VERDER'], self.weergave.a, self.weergave.b)
 
 
-RUIM = (0x34c40, 0x35000)                                      # rest van hetzelfde lege stuk van de lader
+RUIM = (P.FILMRUIM, P.FILMRUIM_EINDE)                                      # rest van hetzelfde lege stuk van de lader
 def verhuis(deel):
     """Het gebied van de kaartmotor (0x9000-0xd000) is met LENS_KAAL en de films samen net te klein: de code van een ander deel (onze/zoekermf.py) krijgt dan een plaats in RUIM."""
     plek = [RUIM[0]]; schrijf = deel.write; plaats = deel.allocate

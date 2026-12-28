@@ -8,10 +8,10 @@ doorgegeven aan de opname. Hier zegt mag() ook ja als er helemaal niets op de co
 5 kiezen    een andere lens in de lijst: met een kale adapter eerst alles op 0 (anders houdt LENS 1-4 de waarden van LENS 5), en de vlag opnieuw
 XF-lens en adapter met contacten: 0x9cf80c is 0, dus elke beslissing zoals stock. LENS 1-4 zonder contacten: grijs en zonder correctie, zoals stock.
 Schakelaar LENS_KAAL, standaard aan; 0 = byte-gelijk aan de kaart zonder dit bestand. De code staat in het gebied van de kaartmotor (alloc)."""
-import os
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import schakelaars as S
 try: from classic_chrome.engine.card import Part
 except ImportError: Part = object        # de proeven lezen enkel de adressen
-AAN = os.environ.get('LENS_KAAL', '1') == '1'
+AAN = S.LENS_KAAL
 GRIJS, VLAG, OPBOUW, KIEZEN, KIES, DIM = 0xf11448, 0x7894b4, 0x78a4f4, 0xf24738, 0xf24724, 0x14741bc
 CODE = """
 mag:                            @ in de plaats van de vergelijking na het lezen van 0x9cf838: ne = correcties mogen; wijzigt r0-r3, r12

@@ -7,8 +7,10 @@
 #![no_std]
 #![no_main]
 use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
+#[macro_use] #[path = "../../gedeeld/klok.rs"] mod klok;
 #[path = "../../gedeeld/bestand.rs"] #[allow(dead_code)] mod bestand;
 #[path = "../../gedeeld/pad.rs"] mod pad;
+#[path = "../../gedeeld/plaatsen.rs"] #[allow(dead_code)] mod plaatsen;
 use bestand::{afbreken, grootte, inlezen, klaar, openen, sluiten, wegschrijven};
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
@@ -88,6 +90,11 @@ unsafe fn crc_deel(mut c: u32, a: usize, n: u32) -> u32 {
     c
 }
 unsafe fn crc(a: usize, n: u32) -> u32 { !crc_deel(!0, a, n) }
+/// Het getal waarmee de starter STIJL.BIN keurt (stijl/keten/starter, crc)
+#[cfg(feature = "snelsom")] core::arch::global_asm!(include_str!("../../gedeeld/meng.s"), options(raw));
+#[cfg(feature = "snelsom")] extern "C" { fn meng(a: u32, n: u32, bank: u32) -> u32; }
+#[cfg(feature = "snelsom")] unsafe fn stijlsom(a: usize, n: u32, _crc: u32) -> u32 { meng(a as u32, n, 0) }
+#[cfg(not(feature = "snelsom"))] unsafe fn stijlsom(_a: usize, _n: u32, crc: u32) -> u32 { crc }
 
 // ---------- lezen en keuren ----------
 unsafe fn lezen() { st!(bezig => 1); st!(uitslag => 0); st!(fout => 0); st!(i => 0); st!(einde => a0()); let mut k = 0; while k < N { rij!(n, k => 0); k += 1; } lees(); }
@@ -117,7 +124,7 @@ unsafe fn keur(i: usize, a: usize, n: u32, s: u32) -> bool {
         Soort::Kop(m) => kop(m as u32),
         Soort::Recepten => n > 64 && kop(60) && crc(a + 64, n - 64) == r32(a + 8),
         Soort::Laatste => n == 128 && !crc_deel(crc_deel(!0, a, 60), a + 64, 64) == r32(a + 60),
-        Soort::Stijl => n == r32(0x3_f01c) && s == r32(0x3_f020),                   // precies het bestand waar de lopende kaart mee gestart is (starter)
+        Soort::Stijl => n == r32(plaatsen::STARTER + plaatsen::ST_LENGTE) && stijlsom(a, n, s) == r32(plaatsen::STARTER + plaatsen::ST_CRC),                   // precies het bestand waar de lopende kaart mee gestart is (starter)
         Soort::Boot => n > 8 && n & 3 == 0 && r32(a + n as usize - 8) == 0x4b46_5058 && crc(a, n - 4) == r32(a + n as usize - 4),      // 'XPFK' + controlegetal, onze/formaat.py
         Soort::Sys => n == 512 && s == FFSYS_SOM,
     }
@@ -138,7 +145,8 @@ unsafe fn gelezen() {
 unsafe fn zelfde_kaart() -> bool { let mut k = 0; while k < 4 { if rij!(cid, k) != cid(k) { return false; } k += 1; } true }
 /// Staat de kopie nog heel in het geheugen?
 unsafe fn heel() -> bool { let mut k = 0; while k < N { if rij!(n, k) != 0 && crc(rij!(van, k) as usize, rij!(n, k)) != rij!(som, k) { return false; } k += 1; } true }
-unsafe fn nu() -> u32 { let f: unsafe extern "C" fn(*mut u32) = fw(0x96_a2e8); let mut t = 0u32; f(&mut t); t }          // 10 ms
+use klok::ms;
+unsafe fn nu() -> u32 { tikken!(t); t }          // tikken van 10 ms
 /// Lezen en erop wachten, hoogstens 15 s. Zolang een oude keten loopt: NIET.
 unsafe fn uitslag() -> u32 {
     if st!(bezig) != 0 { return NIET; }
@@ -146,7 +154,7 @@ unsafe fn uitslag() -> u32 {
     st!(herkans => 0);
     if !klaar_om_te_lezen() { return LEEG; }
     lezen(); let t = nu(); let slaap: unsafe extern "C" fn(u32) -> i32 = fw(0x96_bf50);
-    while st!(bezig) != 0 { if nu().wrapping_sub(t) > 1500 { return NIET; } slaap(10); }
+    while st!(bezig) != 0 { if nu().wrapping_sub(t) > ms(15_000) { return NIET; } slaap(10); }
     st!(uitslag)
 }
 /// Gekoppelde kaart? Zo niet (onleesbaar, niet geformatteerd), dan is er niets te bewaren en beslist 3.82.
@@ -156,7 +164,7 @@ unsafe fn klaar_om_te_lezen() -> bool { let f = r32(FS) as usize; f != 0 && r32(
 static T: [&[u8]; 2] = [b"Erases photos, keeps mod", b"Cannot keep mod: all erased"];
 /// In plaats van FUN_014515ec(0x189), "ERASE ALL DATA".
 unsafe extern "C" fn vraag(id: u32) {
-    if st!(getoond) == 0 || nu().wrapping_sub(st!(wanneer)) > 1000 { st!(getoond => uitslag()); }
+    if st!(getoond) == 0 || nu().wrapping_sub(st!(wanneer)) > ms(10_000) { st!(getoond => uitslag()); }
     st!(wanneer => nu());
     let t = match st!(getoond) { GOED => T[0], NIET => T[1], _ => { let f: unsafe extern "C" fn(u32) = fw(0x145_15ec); return f(id); } };
     let mut w = [0u16; 32]; let mut i = 0; while i < t.len() && i < 31 { write_volatile(w.as_mut_ptr().add(i), t[i] as u16); i += 1; }

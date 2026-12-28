@@ -15,6 +15,7 @@ bench = false
 foto = []
 peak = ["foto"]
 preview = ["peak"]
+zwartwit = ["preview"]        # View in black & white
 twee = []
 
 [profile.release]

@@ -37,7 +37,7 @@ pub unsafe fn cursor(f: *mut Frame) -> bool { if (*f).r2 != PARAM as u32 || crat
 // ---------- de foto ----------
 /// Eigen woord in de gegevens van een foto, naast dat van de effecten (foto/src/main.rs): de camera leest het nergens, het gaat mee in de RAF en is terug bij RAW CONVERSION.
 /// Niet +0x1678: daar staat FILM 1 van FILM SIMULATION BKT (+0x1678, +0x167c, +0x1680; gelezen op 0x1018218 en 0x1062dfc)..
-const MERK_PLAATS: usize = 0x15f4;
+const MERK_PLAATS: usize = crate::plaatsen::CTX_RUIS;
 const MERK: u32 = 0x4e52_0100;                                      // "NR", versie 1; bit 0 = Off
 /// Geldt Off voor de foto waarvoor de camera nu haar twee instellingenblokken vult? [0] = 0x1256d98, [1] = 0x1256f6c
 #[no_mangle] static mut RUIS_FOTO: [u32; 2] = [0; 2];

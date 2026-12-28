@@ -5,17 +5,15 @@
 Het vaste deel (ef/, kenmerk foto) is klein; het rekenwerk is een los blok (foto/) dat achter de gegevens van de menustijl in STIJL.BIN hangt. Adres = einde van die gegevens,
 dus het blok wordt hier voor precies dat adres gelinkt. Zonder goedgekeurd STIJL.BIN gebeurt er bij een foto niets."""
 import os, struct, subprocess
+import plaatsen as P
+import schakelaars as S
 H = os.path.dirname(os.path.abspath(__file__)) + '/'
-AAN = os.environ.get('EFFECT_FOTO', '1') != '0'
-KERNEN = int(os.environ.get('EFFECT_KERNEN', '1')); assert KERNEN in (1, 2)
-RECEPT = AAN and os.environ.get('RECEPT_EFFECT', '1') != '0' and os.environ.get('RECEPT_BEWERK', '1') != '0'          # de velden bestaan pas met recepten bewerken (onze/bewerken.py)
-PEAK = AAN and os.environ.get('PEAK_ROOD', '1') != '0'
-KENMERK = ['recept'] * RECEPT + ['snelkorrel'] * (os.environ.get('SNEL_KORREL', '1') != '0') + ['peak'] * PEAK          # snelkorrel:; peak:
+AAN, KERNEN, RECEPT = S.EFFECT_FOTO, S.EFFECT_KERNEN, S.RECEPT_EFFECT
 B = 0xea000000
 LIJST = (0x108d13c, 0xe0854108, 'h_lijst')                  # processlijsten: volgende stap (add r4, r5, r8, lsl #2)
 TOETS = (0x859a78, 0xe28db00c, 'h_toets')                   # toetsenpost FUN_00859a74, tweede instructie (add fp, sp, #0xc)
 OOG = (0xf0abe8, 0xe1a04000, 'h_oog')                       # FUN_00f0abe0, derde instructie (mov r4, r0): de firmware zet het scherm zelf gelijk met de oogsensor
-INSTELLING, RIJ, PUNT = 0x194, 0x53, 104                    # vrije nummers, zoals 0x192 en 0x193
+INSTELLING, RIJ, PUNT = P.IN_FOTO, 0x53, 104                    # vrije nummers, zoals die van Halation en Grain
 MENURIJ = (RIJ, PUNT, 'T_FOTO', 12)                          # zie RIJEN in onze/effecten.py
 
 
@@ -41,6 +39,7 @@ def menu_klasse(Pagina):
     return MetFoto
 
 
+UIT = H + '../uit/doel-foto/armv7r-none-eabi/release/xp1foto'
 def hang_aan(st):
     """Bouwt foto/ voor het adres vlak achter STIJL.BIN en hangt het eraan. Geeft (adres, bytes)."""
     from elf import een as elf
@@ -48,9 +47,9 @@ def hang_aan(st):
     a = st.basis + len(st.bestand); assert a % 64 == 0
     W = os.path.abspath(H + '..'); doel = W + '/uit/doel-foto'
     r = subprocess.run(['bash', '-c', 'cd "$1/foto"; export FOTO_BASIS=$2 CARGO_TARGET_DIR=$3 RUSTFLAGS="--remap-path-prefix=$1=."; nice cargo build -q --release --target armv7r-none-eabi --offline $4',
-                        'foto', W, hex(a), doel, '--features=' + ','.join(KENMERK) if KENMERK else ''], capture_output=True, text=True)
+                        'foto', W, hex(a), doel, '--features=' + S.K_FOTO], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-3000:]
-    va, blob, sym = elf(doel + '/armv7r-none-eabi/release/xp1foto'); assert va == a == sym['KOP'] and bytes(blob[:4]) == b'XP3F', hex(va)
+    va, blob, sym = elf(UIT); assert va == a == sym['KOP'] and bytes(blob[:4]) == b'XP3F', hex(va)
     struct.pack_into('<I', blob, 8, KERNEN)
     if RECEPT:
         from recepten import lees_elf, ELF

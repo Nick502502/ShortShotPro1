@@ -1,11 +1,12 @@
 """Beeldverhoudingen 4:3 en XPan als deel (Part) van de ketenkaart. Code: bv/ (Rust), vaste plaats 0x1b000-0x1f000 in het
 vulgebied van de lader. Raakt geen enkel adres van de andere delen; twee haken zitten bewust op de tweede instructie van een functie waar de recepten op de eerste zitten."""
 import os, struct
+import plaatsen as P
 from classic_chrome.engine.card import Part
 from elf import een as lees_elf
 H = os.path.dirname(os.path.abspath(__file__)) + '/'
 ELF = H + '../uit/code/xp1bv'
-GEBIED = (0x1b000, 0x1f000)
+GEBIED = (P.VERHOUDING, P.VERHOUDING_EINDE)
 B, BL, BEQ = 0xea000000, 0xeb000000, 0x0a000000
 # adres: (oud woord, ingang, soort sprong)
 BLOB1 = {0x9b25d4: (0xe8bd8830, 'h_stempel', B), 0x7838bc: (0xe28db008, 'h_kopie', B), 0x965054: (0xe28db020, 'h_kaart', B)}

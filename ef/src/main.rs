@@ -7,8 +7,10 @@
 #[cfg(not(feature = "foto"))]
 use core::ptr::addr_of_mut;
 use core::ptr::{read_volatile, write_volatile};
+#[cfg(not(feature = "foto"))] #[macro_use] #[path = "../../gedeeld/klok.rs"] mod klok;
 #[path = "../../gedeeld/anderen.rs"]
 mod anderen;
+#[path = "../../gedeeld/plaatsen.rs"] #[allow(dead_code)] mod plaatsen;
 #[path = "../../gedeeld/pad.rs"] mod pad;
 #[path = "../../gedeeld/bestand.rs"]
 mod bestand;
@@ -54,11 +56,19 @@ pub struct Stand {
     pub wit: u32,            // +48 kleur van de peaking: 0 = rood (begin), 1 = wit (zoals 3.82)
     #[cfg(feature = "preview")]
     pub preview: u32,        // +4c altijd een 4:3-preview op het scherm (0 = uit, begin); bv/ leest dit (gedeeld/anderen.rs)
+    #[cfg(feature = "zwartwit")]
+    pub zwartwit: u32,       // +50 livebeeld in zwart-wit (0 = uit, begin); crate/src/film.rs leest dit (gedeeld/anderen.rs)
 }
 #[no_mangle]
 #[link_section = ".mod_stand"]
 pub static mut STAND: Stand = Stand { magic: *b"XP3E", versie: 1, halation: 0, korrel: 0, loopt: 0, fout: 0, geschreven: 0, kaart_nieuw: 0, hersteld: 0, keren: 0, ms: 0, rijen: 0, geweigerd: 0, klok: 0, bezig: 0, gestopt: 0,
-    #[cfg(feature = "foto")] foto: 0, #[cfg(feature = "foto")] blok: 0, #[cfg(feature = "peak")] wit: 0, #[cfg(feature = "preview")] preview: 0 };
+    #[cfg(feature = "foto")] foto: 0, #[cfg(feature = "foto")] blok: 0, #[cfg(feature = "peak")] wit: 0, #[cfg(feature = "preview")] preview: 0, #[cfg(feature = "zwartwit")] zwartwit: 0 };
+const _: () = { use core::mem::offset_of as o; use plaatsen::*; assert!(o!(Stand, halation) == EF_HALATION && o!(Stand, korrel) == EF_KORREL && o!(Stand, loopt) == EF_LOOPT && o!(Stand, keren) == EF_KEREN && o!(Stand, ms) == EF_MS && o!(Stand, rijen) == EF_RIJEN
+    && o!(Stand, geweigerd) == EF_GEWEIGERD && o!(Stand, klok) == EF_KLOK && o!(Stand, bezig) == EF_BEZIG && o!(Stand, gestopt) == EF_GESTOPT); };
+#[cfg(feature = "foto")] const _: () = assert!(core::mem::offset_of!(Stand, foto) == plaatsen::EF_FOTO && core::mem::offset_of!(Stand, blok) == plaatsen::EF_BLOK);          // blok: ook hooks-peak.s
+#[cfg(feature = "peak")] const _: () = assert!(core::mem::offset_of!(Stand, wit) == plaatsen::EF_WIT);
+#[cfg(feature = "preview")] const _: () = assert!(core::mem::offset_of!(Stand, preview) == plaatsen::EF_PREVIEW);
+#[cfg(feature = "zwartwit")] const _: () = assert!(core::mem::offset_of!(Stand, zwartwit) == plaatsen::EF_ZWARTWIT);
 /// Adres van dat blok, ingevuld door onze/effecten.py (0 = kaart zonder menustijl: dan blijven foto's altijd zoals ze zijn).
 #[cfg(feature = "foto")]
 #[no_mangle]
@@ -77,15 +87,15 @@ pub unsafe fn fw<T: Copy>(a: usize) -> T { core::mem::transmute_copy(&a) }
 #[cfg(not(feature = "foto"))]
 mod reken {
 use super::*;
-const WERK: usize = 0x4c_c000;                                      // werkgeheugen van de rekenkern, 0x4cc000-0x4ec000
+const WERK: usize = plaatsen::WERK;                                      // werkgeheugen van de rekenkern, 0x4cc000-0x4ec000
 const _: () = assert!(core::mem::size_of::<kern::Werk>() <= 0x2_0000);
 extern "C" { fn kopie8(naar: *mut u32, van: *const u32, n: usize); }
 unsafe fn kopie(naar: *mut u32, van: *const u32, n: usize) { kopie8(naar, van, n) }
 
 /// Prioriteit van een taak zetten (FUN_0096c120; zo doet Fujifilms vullus FUN_01076624 het ook).
 unsafe fn prioriteit(taak: u32, p: u32) { let f: unsafe extern "C" fn(u32, u32) -> i32 = fw(0x96_c120); f(taak, p); }
-unsafe fn tijd() -> u32 { let f: unsafe extern "C" fn(*mut u32) = fw(0x96_a2e8); let mut t = 0u32; f(&mut t); t }
-unsafe fn sinds(t: u32) -> u32 { let f: unsafe extern "C" fn(u32) -> u32 = fw(0x96_a324); f(t) }
+unsafe fn tijd() -> u32 { tikken!(t); t }
+unsafe fn sinds(t: u32) -> u32 { sinds!(t) }
 /// Heeft de kern de SIMD-opdrachten op bytes? ID_ISAR3 bits 7:4 = 3 (verplicht in ARMv7-R; hier voor alle zekerheid nagekeken).
 unsafe fn simd() -> bool { let v: u32; core::arch::asm!("mrc p15, 0, {0}, c0, c2, 3", out(reg) v, options(nomem, nostack)); v >> 4 & 15 >= 3 }
 

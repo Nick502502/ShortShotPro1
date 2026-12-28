@@ -69,14 +69,21 @@ pub struct Werk {
     halo: [[u32; 2]; 256],         // sterkte -> {erbij (Y Y 0 Cr), eraf (0 0 Cb 0)}
     sterkte: [u8; 256],            // helderheid -> korrel
     acc: [u32; CW],
-    ring: [[u16; CW + 1]; RING],
+    ring: [[u16; RB]; RING],
     vab: [u32; CW + 1],            // celrij erboven (laag) en eronder (hoog), samen in een woord
     lijn: [u32; CW + 2],
     leeg: [u8; RING],              // 1 = die ringrij is helemaal nul
+    #[cfg(feature = "snelkorrel")] plat: [u16; CW + 20], // celrij met rand, voor vaag_snel
     ruis: [[u32; MAXB / 4 + 2]; 3], // rijen y-1, y, y+1, horizontaal al gefilterd
 }
 /// Met de hand geschreven lussen (korrel.s, SNEL_KORREL): precies dezelfde uitkomst als ruisrij en korrel_stuk hieronder. n: veelvoud van 4 en van 8.
-#[cfg(feature = "snelkorrel")] extern "C" { fn ruis_snel(rij: *mut u32, n: usize, nu: u32, vorig: u32); fn korrel_snel(p: *mut u32, rijen: &[*const u32; 3], sterkte: *const u8, n: usize); }
+#[cfg(feature = "snelkorrel")] extern "C" { fn ruis_snel(rij: *mut u32, n: usize, nu: u32, vorig: u32); fn korrel_snel(p: *mut u32, rijen: &[*const u32; 3], sterkte: *const u8, n: usize);
+    fn masker_snel(rij: *const u32, acc: *mut u32, n: usize); fn lijn_snel(naar: *mut u32, vab: *const u32, n: usize, mf: u32); fn licht_snel(cellen: *const u32, n: usize) -> u32;
+    fn vaag_snel(plat: *const u16, uit: *mut u16, n: usize, paren: *const u32); fn hoog_snel(paren: *const [u32; 3], eind: *const [u32; 3], vab: *mut u32, bytes: usize) -> u32; }
+/// KERN per twee voor vaag_snel: 10 woorden een plaats opgeschoven (0, k0), (k1, k2) .. (k17, k18), dan 10 gewone (k0, k1) .. (k18, 0)
+#[cfg(feature = "snelkorrel")] static KPAAR: [u32; 20] = { let mut p = [0; 20]; let mut i = 0; while i < 10 { p[i] = KERN[2 * i] << 16 | if i > 0 { KERN[2 * i - 1] } else { 0 }; p[10 + i] = KERN[2 * i] | if i < 9 { KERN[2 * i + 1] << 16 } else { 0 }; i += 1; } p };
+/// Cellen per rij van de ring: met de snelle lussen even, zodat elke rij op een woord begint
+pub const RB: usize = if cfg!(feature = "snelkorrel") { CW + 2 } else { CW + 1 };
 pub const STUK: usize = 64;        // woorden per stuk in de werkbuffer
 
 impl Werk {
@@ -127,6 +134,16 @@ impl Werk {
     pub fn masker_eind(&mut self, y: usize) {
         if y % D != D - 1 && y + 1 != self.h as usize { return; }
         let cw = self.w as usize / D; let n = (y / D) % RING;
+        #[cfg(feature = "snelkorrel")] unsafe {
+            let (a, p) = (self.acc.as_mut_ptr(), self.plat.as_mut_ptr().add(10)); let mut som = 0; let mut i = 0;
+            while i < cw { let v = *a.add(i); som |= v; *a.add(i) = 0; let v = (v * SCHAAL) >> 8; *p.add(i) = if v > 32767 { 32767 } else { v as u16 }; i += 1; }
+            self.leeg[n] = (som == 0) as u8;
+            if som != 0 {
+                i = 1; while i <= 10 { *p.sub(i) = *p; *p.add(cw - 1 + i) = *p.add(cw - 1); i += 1; }
+                vaag_snel(self.plat.as_ptr(), self.ring[n].as_mut_ptr(), cw, KPAAR.as_ptr());
+            }
+        }
+        #[cfg(not(feature = "snelkorrel"))] {
         let mut som = 0; let mut i = 0;
         // een onvolledige laatste celrij telt minder rijen (h is in de praktijk altijd een veelvoud van 8)
         while i < cw { let a = self.acc[i]; som |= a; self.acc[i] = { let v = (a * SCHAAL) >> 8; if v > 32767 { 32767 } else { v } }; i += 1; }
@@ -141,7 +158,7 @@ impl Werk {
                 i += 1;
             }
         }
-        i = 0; while i < cw { self.acc[i] = 0; i += 1; }
+        i = 0; while i < cw { self.acc[i] = 0; i += 1; } }
     }
     /// Celrij c vertikaal vervagen; schuift de vorige naar het lage halve woord van vab.
     fn vertikaal(&mut self, c: i32) -> u32 {
@@ -152,8 +169,15 @@ impl Werk {
             if self.leeg[j] == 0 { rijen[n] = (j, KERN[k]); n += 1; }
             k += 1;
         }
-        let mut i = 0;
-        while i < cw {
+        #[cfg(feature = "snelkorrel")] unsafe {
+            // twee rijen per keer; bij een oneven aantal telt de laatste met een lege buur (gewicht 0) mee
+            let mut p = [[0u32; 3]; TAPS / 2 + 1]; let r = |j: usize| self.ring.as_ptr().add(j) as u32; k = 0;
+            if n == 0 { n = 1; rijen[0] = (0, 0); }
+            while k < n { let (j, q) = *rijen.get_unchecked(k); let (j2, q2) = if k + 1 < n { *rijen.get_unchecked(k + 1) } else { (j, 0) }; *p.get_unchecked_mut(k / 2) = [r(j), r(j2), q | q2 << 16]; k += 2; }
+            som = hoog_snel(p.as_ptr(), p.as_ptr().add((n + 1) / 2), self.vab.as_mut_ptr(), 2 * cw);
+        }
+        #[cfg(not(feature = "snelkorrel"))] let mut i = 0;
+        #[cfg(not(feature = "snelkorrel"))] while i < cw {
             let mut s = 0u32; k = 0;
             while k < n { let (j, q) = unsafe { *rijen.get_unchecked(k) }; s += unsafe { *self.ring.get_unchecked(j).get_unchecked(i) } as u32 * q; k += 1; }
             s >>= 15; som |= s;
@@ -174,14 +198,17 @@ impl Werk {
             self.bron = self.bron >> 16 | (if som > 63 { 1 } else { 0 }) << 16;
         }
         if self.bron == 0 { return false; }
-        let mf = (16 - f) | f << 16; let mut i = 0;
-        while i < cw { unsafe { *self.lijn.get_unchecked_mut(i + 1) = smuad(*self.vab.get_unchecked(i), mf) >> 4; } i += 1; }
+        let mf = (16 - f) | f << 16;
+        #[cfg(feature = "snelkorrel")] unsafe { lijn_snel(self.lijn.as_mut_ptr().add(1), self.vab.as_ptr(), cw, mf) }
+        #[cfg(not(feature = "snelkorrel"))] let mut i = 0;
+        #[cfg(not(feature = "snelkorrel"))] while i < cw { unsafe { *self.lijn.get_unchecked_mut(i + 1) = smuad(*self.vab.get_unchecked(i), mf) >> 4; } i += 1; }
         self.lijn[0] = self.lijn[1]; self.lijn[cw + 1] = self.lijn[cw];
         true
     }
     /// Raakt de gloed dit stuk?
     fn licht(&self, q0: usize, n: usize) -> bool {
         let mut i = (q0 + 2) / 4; let eind = (q0 + n + 1) / 4 + 1; let mut o = 0;
+        #[cfg(feature = "snelkorrel")] unsafe { o = licht_snel(self.lijn.as_ptr().add(i), eind + 1 - i); i = eind + 1; }
         while i <= eind { o |= unsafe { *self.lijn.get_unchecked(i) }; i += 1; }
         o > 63
     }

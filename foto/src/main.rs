@@ -5,9 +5,11 @@
 #![no_std]
 #![no_main]
 use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
+#[macro_use] #[path = "../../gedeeld/klok.rs"] mod klok;
 #[path = "../../ef/src/kern.rs"]
 mod kern;
 mod kern1;
+#[path = "../../gedeeld/plaatsen.rs"] #[allow(dead_code)] mod plaatsen;
 mod toets;
 #[cfg(feature = "peak")] mod peak;
 #[cfg(feature = "peak")] core::arch::global_asm!(include_str!("peak.s"), options(raw));
@@ -65,9 +67,9 @@ macro_rules! sm { ($($v:tt).+) => { core::ptr::read_volatile((core::ptr::addr_of
     ($($v:tt).+ => $x:expr) => { core::ptr::write_volatile((core::ptr::addr_of!($crate::SAMEN.$($v).+) as usize | $crate::ONG) as *mut u32, $x) }; }
 
 // ---------- diensten van de firmware ----------
-pub unsafe fn nu() -> u32 { let f: unsafe extern "C" fn(*mut u32) = fw(0x96_a2e8); let mut t = 0u32; f(&mut t); t }
+pub unsafe fn nu() -> u32 { tikken!(t); t }
 /// ms sinds t (stappen van 10 ms)
-pub unsafe fn sinds(t: u32) -> u32 { let f: unsafe extern "C" fn(u32) -> u32 = fw(0x96_a324); f(t) }
+pub unsafe fn sinds(t: u32) -> u32 { sinds!(t) }
 /// Taak laten slapen; in ms (gemeten in de emulator, b1/v2.py).
 pub unsafe fn slaap(ms: u32) { let f: unsafe extern "C" fn(u32) -> i32 = fw(0x96_bf50); f(ms); }
 unsafe fn prioriteit(taak: u32, p: u32) { let f: unsafe extern "C" fn(u32, u32) -> i32 = fw(0x96_c120); f(taak, p); }
@@ -80,11 +82,11 @@ pub unsafe fn cache_leeg() { let f: unsafe extern "C" fn(u32, u32) = fw(0x4_2b04
 unsafe fn simd() -> bool { let v: u32; core::arch::asm!("mrc p15, 0, {0}, c0, c2, 3", out(reg) v, options(nomem, nostack)); v >> 4 & 15 >= 3 }
 
 // ---------- vast deel (ef/, 0xd000) ----------
-const VAST: usize = 0xd000;
-const V_HALATION: usize = VAST + 0x08; const V_KORREL: usize = VAST + 0x0c; const V_MS: usize = VAST + 0x28; const V_RIJEN: usize = VAST + 0x2c;
-const V_KEREN: usize = VAST + 0x24; const V_GEWEIGERD: usize = VAST + 0x30;
-const V_KLOK: usize = VAST + 0x34; const V_BEZIG: usize = VAST + 0x38; const V_GESTOPT: usize = VAST + 0x3c; const V_FOTO: usize = VAST + 0x40;
-#[cfg(feature = "peak")] const V_WIT: usize = VAST + 0x48;
+use plaatsen::EFFECTEN as VAST;
+const V_HALATION: usize = VAST + plaatsen::EF_HALATION; const V_KORREL: usize = VAST + plaatsen::EF_KORREL; const V_MS: usize = VAST + plaatsen::EF_MS; const V_RIJEN: usize = VAST + plaatsen::EF_RIJEN;
+const V_KEREN: usize = VAST + plaatsen::EF_KEREN; const V_GEWEIGERD: usize = VAST + plaatsen::EF_GEWEIGERD;
+const V_KLOK: usize = VAST + plaatsen::EF_KLOK; const V_BEZIG: usize = VAST + plaatsen::EF_BEZIG; const V_GESTOPT: usize = VAST + plaatsen::EF_GESTOPT; const V_FOTO: usize = VAST + plaatsen::EF_FOTO;
+#[cfg(feature = "peak")] const V_WIT: usize = VAST + plaatsen::EF_WIT;
 
 /// Welke Halation en Grain krijgt de foto die NU afgedrukt wordt? Codes van de rekenkern: 0 uit, 1 zwak, 2 sterk.
 /// De keuze op de pagina Extra; vraagt het gekozen recept zelf iets, dan gaat het recept voor. In het recept:
@@ -100,7 +102,7 @@ unsafe fn keuze_voor_foto() -> (u32, u32) {
 }
 
 // Merkteken in de context van de foto. Dat woord (+0x15d8) leest geen enkele andere code; het gaat mee in de RAF en komt bij RAW CONVERSION terug (rec3b.md par. 5).
-const MERK_PLAATS: usize = 0x15d8;
+const MERK_PLAATS: usize = plaatsen::CTX_EFFECT;
 const MERK: u32 = 0x4746_0100;                                      // "FG", versie 1; bits 0-1 halation, bits 4-5 korrel
 /// Enkel een gewone enkele foto die een JPEG geeft; elke andere of onbekende stand niet. c = context, een kopie per foto.
 /// +0x1478 = belichting: 0x1e P, 0x1f S, 0x20 A, 0x21 M (gelijk aan de EXIF van de foto, b1/w78.py; panorama 0x1d); +0x1470 = DRIVE, 0 = enkel; +0x1474 = dubbele belichting.
@@ -119,8 +121,8 @@ unsafe extern "C" fn begin(p: usize, stap: u32) -> u32 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Opdracht { pub adres: u32, pub regel: u32, pub w: u32, pub h: u32, pub hal: u32, pub kor: u32, pub grens: u32 }
-pub const WERK0: usize = 0x4c_c000; pub const N_WERK: usize = core::mem::size_of::<kern::Werk>();
-pub const WERK1: usize = WERK0 + N_WERK; pub const STAART: usize = WERK1 + N_WERK; pub const STAPEL1: usize = 0x4e_a000; pub const N_STAPEL1: usize = 0x2000;
+pub const WERK0: usize = plaatsen::WERK; pub const N_WERK: usize = core::mem::size_of::<kern::Werk>();
+pub const WERK1: usize = WERK0 + N_WERK; pub const STAART: usize = WERK1 + N_WERK; pub const STAPEL1: usize = plaatsen::WERK_STAPEL1; pub const N_STAPEL1: usize = plaatsen::WERK_EINDE - STAPEL1;
 const _: () = assert!(STAART + core::mem::size_of::<kern::Staart>() <= STAPEL1);
 pub unsafe fn werk(a: usize, t: &Opdracht) -> (&'static mut kern::Werk, bool) { let e = &mut *(a as *mut kern::Werk); e.w = t.w; e.h = t.h; e.halation = t.hal; e.korrel = t.kor; e.zaad = 1; let g = e.begin(); (e, g) }
 

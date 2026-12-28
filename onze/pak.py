@@ -1,8 +1,7 @@
 """De gewone lader inpakken voor ffboot.bin (deflate zonder kop, zoals de uitpakker op de kaart het leest). Zo klein mogelijk: de boot-ROM leest hoogstens 65.535 bytes.
-Uitgepakt is het resultaat altijd byte voor byte dezelfde lader; enkel de verpakking verschilt. PAK=0 ./bouw.sh: inpakken zoals tot V4.4 ronde 2 (zlib, stand 9), dus ffboot.bin byte-gelijk aan toen.
+Uitgepakt is het resultaat altijd byte voor byte dezelfde lader; enkel de verpakking verschilt.
 7z zoekt langer naar de kortste vorm (ongeveer 5 KB kleiner dan zlib). Is 7z er niet, dan de beste stand van zlib: iets groter, verder gelijk."""
-import os, shutil, struct, subprocess, zlib
-AAN = os.environ.get('PAK', '1') != '0'
+import shutil, struct, subprocess, zlib
 ZEVEN = ['7z', 'a', '-tgzip', '-mx=9', '-mfb=200', '-mpass=7', '-mmt=1', '-si', '-so', 'lader']          # een draad: elke bouw geeft dezelfde bytes
 
 

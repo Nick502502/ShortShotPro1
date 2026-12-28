@@ -1,6 +1,7 @@
 //! Tekenen: titels in de lijst en op de menupagina, voetregel onder de lijst. Enkel met tekstfuncties van de firmware.
 use crate::{b, fw, r32, st, teksten, Frame, NAMEN, NL};
 use crate::is_lijst;
+use crate::plaatsen as P;
 use crate::recept::MAXN;
 use core::ptr::{addr_of, read_volatile, write_volatile};
 pub const TAAL: usize = 0x9d_6738;    // taalnummer van de camera (1 = English)
@@ -19,12 +20,12 @@ pub unsafe fn vakmaat(rijen: u32) {
     #[cfg(feature = "voorc")] { let mut i = 0; while i < 3 { crate::w8(INFO - 3 + i, b(INFO + i)); i += 1; } }          // rij 0x4f (Edit recipes) toont dezelfde lijst
 }
 /// Is dit adres een van onze namen?
-#[cfg(feature = "bewerk")] unsafe fn van_ons(p: u32) -> bool { extern "C" { static VER_BEGIN: u32; static VER_EINDE: u32; } let a = addr_of!(VER_BEGIN) as u32; p.wrapping_sub(0x3_5000) < 0xa000 || p.wrapping_sub(a) < addr_of!(VER_EINDE) as u32 - a }          // alles in ons gebied is tekst van ons, en alles van het blad in STIJL.BIN
+#[cfg(feature = "bewerk")] unsafe fn van_ons(p: u32) -> bool { extern "C" { static VER_BEGIN: u32; static VER_EINDE: u32; } let a = addr_of!(VER_BEGIN) as u32; p.wrapping_sub(P::RECEPTEN as u32) < (P::RECEPTEN_EINDE - P::RECEPTEN) as u32 || p.wrapping_sub(a) < addr_of!(VER_EINDE) as u32 - a }          // alles in ons gebied is tekst van ons, en alles van het blad in STIJL.BIN
 #[cfg(not(feature = "bewerk"))] unsafe fn van_ons(p: u32) -> bool { let a = addr_of!(NAMEN) as u32; p.wrapping_sub(a) < (NL * (MAXN + 5)) as u32 }
 /// Dunne menustijl van STIJL.BIN: (iconen en kleuren actief, dun font geladen). Zonder starter, zonder bestand of afgekeurd: allebei nee.
 unsafe fn dunne_stijl() -> (bool, bool) {
-    let aan = r32(0x3_f000) == 0x5453_5058 && r32(0x3_f004) == 3;          // 'XPST', stand 3 = actief (starter)
-    (aan, aan && r32(0x36_0014) == 1)                                       // MOD_STATUS.hoofdfont van STIJL.BIN
+    let aan = r32(P::STARTER) == P::MERK_STARTER as u32 && r32(P::STARTER + P::ST_STAND) == 3;          // 'XPST', stand 3 = actief (starter)
+    (aan, aan && r32(P::STIJL_FONT) == 1)                                       // MOD_STATUS.hoofdfont van STIJL.BIN
 }
 /// Zinskapitalen: enkel waar de menustijl ze ook gebruikt (Engels en Nederlands).
 unsafe fn klein() -> bool { dunne_stijl().1 && matches!(r32(TAAL), 1 | 9) }
@@ -47,7 +48,7 @@ unsafe fn vaste(p: u32) -> Option<&'static [u8]> {
     Some(teksten::tekst(r32(TAAL), w, klein()))
 }
 /// Waar een tekst rechts eindigt. De lange namen van de extra films staan links van de keuzelijst, zoals die van de camera.
-#[cfg(feature = "films")] unsafe fn rechts(p: u32) -> i32 { if p > 0x36_0000 { crate::film::rechts(p) } else { -RECHTS } }
+#[cfg(feature = "films")] unsafe fn rechts(p: u32) -> i32 { if p > P::STIJL as u32 { crate::film::rechts(p) } else { -RECHTS } }
 #[cfg(not(feature = "films"))] #[inline(always)] fn rechts(_p: u32) -> i32 { -RECHTS }
 /// Tekst op (x, y), hoogstens `max` punten breed; een lange titel wordt smaller gezet. x < 0: rechts uitlijnen op -x.
 unsafe fn teken(p: u32, x: i32, y: i32, max: i32) {
@@ -135,13 +136,14 @@ pub unsafe extern "C" fn q_vak(f: *mut u32) -> u32 {
     teken(d as u32, Q_MIDDEN, 52, 148); teken(p + v as u32, Q_MIDDEN, 90, 148);
     1
 }
-struct Regel { b: [u16; 32], n: usize }
+pub struct Regel { b: [u16; 32], n: usize }
 impl Regel {
-    fn teken(&mut self, c: u8) { if let Some(p) = self.b.get_mut(self.n) { *p = c as u16; self.n += 1; } }
+    #[cfg(feature = "bewerk")] pub fn leeg() -> Regel { Regel { b: [0; 32], n: 0 } }
+    pub fn teken(&mut self, c: u8) { if let Some(p) = self.b.get_mut(self.n) { *p = c as u16; self.n += 1; } }
     fn getal(&mut self, v: u32) { if v >= 10 { self.teken(b'0' + (v / 10 % 10) as u8); } self.teken(b'0' + (v % 10) as u8); }
 }
 /// Vrije tekst in de stijl van de menutitel.
-unsafe fn schrijf(x: i32, r: &Regel, breedte: u32) {
+pub unsafe fn schrijf(x: i32, r: &Regel, breedte: u32) {
     let idx = b(VRIJ_N); if idx >= 98 || r.n == 0 { return; }
     let buf = 0x12b_99be + idx as usize * 0x42; let mut i = 0;
     while i < r.n { if let Some(c) = r.b.get(i) { write_volatile((buf + 2 * i) as *mut u16, *c); } i += 1; }
@@ -159,16 +161,14 @@ pub unsafe fn voetregel(f: *mut Frame) -> u32 {
     let d = r32(0x9d_1254);
     if (*f).r0 != 0 || (*f).r1 & 0xff != 2 || d == 0 || !is_lijst!(d) { return 0; }
     #[cfg(feature = "fnknop")] if (*f).lr == 0x144_9144 { kop(); }
-    let mut l = Regel { b: [0; 32], n: 0 }; let c = r32(0x9d_1258);
-    #[cfg(feature = "bewerk")] let c = if c >= st!(rijen) { 0 } else { c };
+    let mut l = Regel { b: [0; 32], n: 0 }; let mut m = Regel { b: [0; 32], n: 0 };
+    #[cfg(not(feature = "bewerk"))] let c = r32(0x9d_1258);
+    #[cfg(feature = "bewerk")] let c = if crate::blad::ver() { crate::blad::voet(&mut m) } else { r32(0x9d_1258) };          // zonder STIJL.BIN geen New recipe: dan is de plaats het nummer
     if c != 0 { l.getal(c); l.teken(b'/'); }
     l.getal(st!(rijen).wrapping_sub(1)); if c == 0 { for x in teksten::tekst(r32(TAAL), teksten::AANTAL_, klein()) { l.teken(*x); } }
     schrijf(40, &l, 30);
-    let mut m = Regel { b: [0; 32], n: 0 };
-    let t = teksten::tekst(r32(TAAL), teksten::BRON + st!(kaart) as usize, klein());
-    #[cfg(feature = "bewerk")] let t = match crate::blad::melding() { Some(x) => x, None => t };
-    for x in t { m.teken(*x); }
+    if m.n == 0 { for x in teksten::tekst(r32(TAAL), teksten::BRON + st!(kaart) as usize, klein()) { m.teken(*x); } }
     schrijf(300, &m, 30);
-    #[cfg(feature = "bewerk")] if crate::blad::ver() && r32(0x9d_1258) != 0 { let mut e = Regel { b: [0; 32], n: 0 }; for x in b"> Edit" { e.teken(*x); } schrijf(520, &e, 30); }      // rechts opent het blad van het recept
+    #[cfg(feature = "bewerk")] if crate::blad::ver() { crate::blad::pijl(); }
     0
 }

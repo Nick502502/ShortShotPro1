@@ -3,12 +3,14 @@
 // Samen precies hetzelfde beeld als `beeld` (proef efpc, b1/pc2).
 pub const RAND: usize = R + 2;                                        // celrijen voorbij de grens die het bovenste stuk nodig heeft
 #[repr(C, align(64))]
-pub struct Staart { pub ring: [[u16; CW + 1]; RAND], pub leeg: [u8; RAND] }
+pub struct Staart { pub ring: [[u16; RB]; RAND], pub leeg: [u8; RAND] }
 type Kopie = unsafe fn(*mut u32, *const u32, usize);
 unsafe fn maskerrij(e: &mut Werk, beeld: *mut u32, stap: usize, m: usize, kopie: Kopie) {
     if m % 2 == 0 {
+        #[cfg(feature = "snelkorrel")] masker_snel(beeld.add(m * stap), e.acc.as_mut_ptr(), e.w as usize / 2);
+        #[cfg(not(feature = "snelkorrel"))] {
         let n = e.w as usize / 2; let mut buf = [0u32; STUK]; let rij = beeld.add(m * stap) as *const u32; let mut q = 0;
-        while q < n { let l = if n - q < STUK { n - q } else { STUK }; kopie(buf.as_mut_ptr(), rij.add(q), l); e.masker(&buf, q, l); q += l; }
+        while q < n { let l = if n - q < STUK { n - q } else { STUK }; kopie(buf.as_mut_ptr(), rij.add(q), l); e.masker(&buf, q, l); q += l; } }
     }
     e.masker_eind(m);
 }
@@ -20,7 +22,7 @@ pub unsafe fn staart(e: &mut Werk, t: &mut Staart, beeld: *mut u32, stap: usize,
     if e.halation == 0 { return; }
     let mut m = s; while m < s + RAND * D && m < e.h as usize { maskerrij(e, beeld, stap, m, kopie); m += 1; }
     let mut j = 0;
-    while j < RAND { let n = (s / D + j) % RING; t.leeg[j] = e.leeg[n]; let mut i = 0; while i < CW + 1 { t.ring[j][i] = e.ring[n][i]; i += 1; } j += 1; }
+    while j < RAND { let n = (s / D + j) % RING; t.leeg[j] = e.leeg[n]; let mut i = 0; while i < RB { t.ring[j][i] = e.ring[n][i]; i += 1; } j += 1; }
     j = 0; while j < RING { e.leeg[j] = 1; j += 1; }
 }
 /// Onderste stuk, VOOR het bovenste de laatste 88 rijen boven de grens wijzigt: licht rond de grens onthouden. Geeft de eerste nog niet gelezen rij.
@@ -46,7 +48,7 @@ pub unsafe fn stuk(e: &mut Werk, t: Option<&Staart>, beeld: *mut u32, stap: usiz
         if e.halation != 0 {
             while m < h && m < y + VOORUIT {
                 match t {
-                    Some(t) if m >= y1 => if m % D == D - 1 { let (j, r) = (m / D - y1 / D, m / D % RING); e.leeg[r] = t.leeg[j]; let mut i = 0; while i < CW + 1 { e.ring[r][i] = t.ring[j][i]; i += 1; } },
+                    Some(t) if m >= y1 => if m % D == D - 1 { let (j, r) = (m / D - y1 / D, m / D % RING); e.leeg[r] = t.leeg[j]; let mut i = 0; while i < RB { e.ring[r][i] = t.ring[j][i]; i += 1; } },
                     _ => maskerrij(e, beeld, stap, m, kopie),
                 }
                 m += 1;

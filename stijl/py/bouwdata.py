@@ -1,6 +1,7 @@
 """Bouwt het gegevensblok (font, vectorbeelden, pictogrammen, woordenlijsten) voor een basisadres. -> uit/data.bin + uit/data.json (indeling en grootte)"""
-import os,sys,json,struct,zlib; W=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'; sys.path[:0]=[W+'py',W+'ref']
-import fdl,font,tekstregels as tr; from tekens import BT,bank
+import os,sys,json,struct,zlib; W=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'; sys.path[:0]=[W+'py',W+'ref',W+'../onze']; import schakelaars as SCH
+import fdl,font,tekstregels as tr, meng; from tekens import BT,bank
+SOM=meng.meng if SCH.SNEL_SOM else zlib.crc32          # controlegetal van lettertype en taalbanken
 KLEUREN={90:(238,238,238),93:(238,170,68),94:(187,187,187),103:(238,238,238)}
 LR=[0x1474438,0x1474450,0x1480578,0x1480340,0x148104c,0x1480dc4,0x147c438,0x147c48c,0x1442650,0x143ece0,0x143ed3c,0x143de90,0x143dee0,0x143e340,0x143e390,0x147dc64,0x1480040,0x144ab54]      # terugkeeradressen: hier zet de firmware de tekst van de gekozen rij zwart
 def bouw(basis,maxi,stockpad,uit,kleuren=KLEUREN,lr=LR):
@@ -45,13 +46,13 @@ def bouw(basis,maxi,stockpad,uit,kleuren=KLEUREN,lr=LR):
         b=bank(t); n=len(b.rstrip(b'\xff')); n=(n+3)&~3; a=zet(f'afk{l}',b''.join(x.encode()+b'\0' for x in tr.AFK[l])+b'\0'); m=zet(f'naam{l}',b''.join(x.encode()+b'\0' for x in tr.NAAM[l])+b'\0'); V=[x//2 for x in tr.vervolg(t)]; q=zet(f'vervolg{l}',struct.pack(f'<{len(V)}H',*V))
         z+=struct.pack('<8I',l,n,crc_bank(b[:n]),a,m,q,len(V),1 if l==1 else 0)
     kop(72,zet('zin',z+b'\xff'*4)); kop(76,len(kleuren)); kop(80,zet('kleuren',b''.join(bytes([i,*S[0x79ff6c+3*i:0x79ff6c+3*i+3],*c,0]) for i,c in kleuren.items())))
-    kop(84,zlib.crc32(st.d[:0x30806])); kop(88,0x30806); kop(100,len(lr)); kop(104,zet('kleurplaatsen',struct.pack(f'<{len(lr)}I',*lr)))
+    kop(84,SOM(st.d[:0x30806])); kop(88,0x30806); kop(100,len(lr)); kop(104,zet('kleurplaatsen',struct.pack(f'<{len(lr)}I',*lr)))
     while len(D)%16: D.append(0)
     n=256+len(D); assert n<=maxi,(n,maxi); H[0:4]=b'XUI1'; kop(4,1); kop(8,n); kop(16,basis); kop(108,maxi); B=bytearray(H+D)
-    if __import__('os').environ.get('SNEL_SOM','1')!='0': assert n%4==0; struct.pack_into('<I',B,112,-sum(struct.unpack(f'<{(n-16)//4}I',B[16:]))&0xffffffff)          # K_SOM: optelsom van alles vanaf +16 wordt 0 (optelsom() in code.rs)
+    if SCH.SNEL_SOM: assert n%4==0; struct.pack_into('<I',B,112,-sum(struct.unpack(f'<{(n-16)//4}I',B[16:]))&0xffffffff)          # K_SOM: optelsom van alles vanaf +16 wordt 0 (optelsom() in code.rs)
     struct.pack_into('<I',B,12,zlib.crc32(B[16:])); open(uit,'wb').write(B)
     J=dict(basis=hex(basis),bytes=n,kb=round(n/1024,1),delen={k:[hex(o),l] for k,(o,l) in info.items() if l},font=v,iconen=len(K),beelden=len(uniek),pictogrammen=len(P),dunne_talen=[t['lang_index'] for t in BT if dun>>t['lang_index']&1],ontbrekend=dek); json.dump(J,open(uit.replace('.bin','.json'),'w'),indent=1); return J
-def crc_bank(b): v=struct.unpack(f'<{len(b)//4}I',b); return zlib.crc32(struct.pack(f'<{len(v)}I',*(0 if 0x4f0000<=x<0x510000 else x for x in v)))      # zie crc_bank in code.rs
+def crc_bank(b): v=struct.unpack(f'<{len(b)//4}I',b); return SOM(struct.pack(f'<{len(v)}I',*(0 if 0x4f0000<=x<0x510000 else x for x in v)))      # zie crc_bank in code.rs
 def tr_tekens(t): from tekens import tekens; return tekens(t)
 if __name__=='__main__':
     C=json.load(open(os.environ['INSTELLINGEN'])); import gvffkunst,groepen; J=bouw(int(C['data']['basis'],0),int(C['data']['maximum'],0),W+'ref/stock-ffuser.bin',sys.argv[1] if len(sys.argv)>1 else W+'out/data.bin',{**KLEUREN,91:(102,102,102),101:(102,102,106)} if groepen.aan()&{1,3} else KLEUREN,LR+[0x147e3c0] if groepen.aan()&{1,3} else LR)          # 0x147e3c0 = gekozen rij in FUNCTION (Fn) SETTING (V4.2 liet die tekst zwart op donker). 91 = rij die nu niet te kiezen is: 90 gaf 2,7 op 1 op ons donkere paneel; print({k:v for k,v in J.items() if k!='ontbrekend'}); print({k:v for k,v in J['ontbrekend'].items() if v})

@@ -6,6 +6,7 @@
 use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
 core::arch::global_asm!(include_str!(concat!(env!("GEN"), "/haken.s")), options(raw));
 #[path = "../../../../gedeeld/pad.rs"] mod pad;
+#[path = "../../../../gedeeld/plaatsen.rs"] #[allow(dead_code)] mod plaatsen;
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
 
@@ -26,12 +27,12 @@ pub struct Stand {
     handvat: u32,
     snel: u32,        // +2c (snelgeheugen) ingang snel_aan in STIJL.BIN, ingevuld door bouw.py
     snel_aan: u32,    // +30 1 = de vier sprongen staan: vanaf dan wordt STIJL.BIN niet meer opnieuw gelezen, want de firmware draait er code uit
-    tab: u32,         // +34 (snelsom) adres van de tabel voor het controlegetal, ook voor de menustijl (code.rs)
-    vrij2: [u32; 2],
+    vrij2: [u32; 3],
 }
 #[no_mangle]
 #[link_section = ".mod_stand"]
-pub static mut STAND: Stand = Stand { magic: *b"XPST", stand: 0, uitkomst: 0, fout: 0, pogingen: 0, som: 0, adres: 0, lengte: 0, crc: 0, aan: 0, handvat: 0, snel: 0, snel_aan: 0, tab: 0, vrij2: [0; 2] };
+pub static mut STAND: Stand = Stand { magic: *b"XPST", stand: 0, uitkomst: 0, fout: 0, pogingen: 0, som: 0, adres: 0, lengte: 0, crc: 0, aan: 0, handvat: 0, snel: 0, snel_aan: 0, vrij2: [0; 3] };
+const _: () = { use core::mem::offset_of as o; use plaatsen::*; assert!(o!(Stand, stand) == ST_STAND && o!(Stand, lengte) == ST_LENGTE && o!(Stand, crc) == ST_CRC); };
 macro_rules! st { ($v:ident) => { read_volatile(addr_of!(STAND.$v)) }; ($v:ident = $w:expr) => { write_volatile(addr_of_mut!(STAND.$v), $w) } }
 macro_rules! fw { ($a:expr, $t:ty) => { core::mem::transmute::<usize, $t>($a) } }
 const ONG: u32 = 0x4000_0000;                      // zelfde geheugen zonder cache
@@ -46,7 +47,7 @@ unsafe fn sluit() { fw!(0x9623d0, unsafe extern "C" fn(Klaar, u32, u32, u32))(di
 /// zelf ook vaak. Alleen als de receptencode (0x35000) meldt dat de firmware haar eigen eerste ronde deed (+0x14 = 2); vroeger verstoort het een gebruiksteller
 /// en is het niet nodig: na die ronde kijkt de receptencode zelf.
 unsafe fn wek() {
-    if read_volatile(0x35000 as *const u32) != 0x5233_5058 || read_volatile(0x35014 as *const u32) != 2 { return; }      // 'XP3R'
+    if read_volatile(plaatsen::RECEPTEN as *const u32) != plaatsen::MERK_RECEPTEN as u32 || read_volatile((plaatsen::RECEPTEN + plaatsen::RE_LOOPT) as *const u32) != 2 { return; }      // 'XP3R'
     let b = [0x82bu32, 0, 0, 0]; fw!(0x96f7fc, unsafe extern "C" fn(*const u32))(b.as_ptr());
 }
 unsafe extern "C" fn dicht(_f: u32, _x: u32) { wek(); }
@@ -102,21 +103,12 @@ unsafe fn cache(voor: bool) {
     core::arch::asm!("dsb");
     if !voor { core::arch::asm!("mcr p15, 0, {0}, c7, c5, 0", "dsb", "isb", in(reg) 0); }
 }
-static NIB: [u32; 16] = [0, 0x1db71064, 0x3b6e20c8, 0x26d930ac, 0x76dc4190, 0x6b6b51f4, 0x4db26158, 0x5005713c,
+#[cfg(not(feature = "snelsom"))] static NIB: [u32; 16] = [0, 0x1db71064, 0x3b6e20c8, 0x26d930ac, 0x76dc4190, 0x6b6b51f4, 0x4db26158, 0x5005713c,
     0xedb88320, 0xf00f9344, 0xd6d6a3e8, 0xcb61b38c, 0x9b64c2b0, 0x86d3d2d4, 0xa00ae278, 0xbdbdf21c];
-/// Met een tabel van 256 woorden, die we zelf een keer uitrekenen: vier opzoekingen per woord in plaats van acht, en bijna niets van te voren.
-#[cfg(feature = "snelsom")] static mut TAB: [u32; 256] = [0; 256];
-#[cfg(feature = "snelsom")] unsafe fn crc(a: u32, n: u32) -> u32 {
-    let t = addr_of_mut!(TAB) as *mut u32; let nib = addr_of!(NIB) as *const u32;
-    for i in 0..256u32 { let c = *nib.add((i & 15) as usize) ^ (i >> 4); write_volatile(t.add(i as usize), *nib.add((c & 15) as usize) ^ (c >> 4)); }
-    st!(tab = t as u32);
-    let mut c = !0u32; let mut p = a;
-    while p < a + n {
-        c ^= read_volatile(p as *const u32); p += 4;
-        c = *t.add((c & 255) as usize) ^ (c >> 8); c = *t.add((c & 255) as usize) ^ (c >> 8); c = *t.add((c & 255) as usize) ^ (c >> 8); c = *t.add((c & 255) as usize) ^ (c >> 8);
-    }
-    !c
-}
+/// Mengsom van drie opdrachten per woord (gedeeld/meng.s, stijl/py/meng.py), ook gebruikt door de menustijl (code.rs).
+#[cfg(feature = "snelsom")] core::arch::global_asm!(include_str!("../../../../gedeeld/meng.s"), options(raw));
+#[cfg(feature = "snelsom")] extern "C" { fn meng(a: u32, n: u32, bank: u32) -> u32; }
+#[cfg(feature = "snelsom")] unsafe fn crc(a: u32, n: u32) -> u32 { meng(a, n, 0) }
 #[cfg(not(feature = "snelsom"))] unsafe fn crc(a: u32, n: u32) -> u32 {
     let mut c = !0u32; let mut p = a; let t = addr_of!(NIB) as *const u32;
     while p < a + n {
@@ -126,9 +118,8 @@ static NIB: [u32; 16] = [0, 0x1db71064, 0x3b6e20c8, 0x26d930ac, 0x76dc4190, 0x6b
     !c
 }
 /// Heeft de camera haar lettertype al geladen (handvat van de fontengine, dat FUN_0148d258 ook nakijkt)? Zet je de stijl eerder aan, dan mislukt het wisselen van font en kent de camera
-/// haar taal nog niet. Met een snelle kaart kan het bestand er voor het eerste scherm zijn; dan wachten we op het volgende. FONT_WACHT=0 = zoals V4.4.
-#[cfg(feature = "fontwacht")] unsafe fn font_klaar() -> bool { read_volatile(0x136_dce0 as *const u32) != 0 }
-#[cfg(not(feature = "fontwacht"))] #[inline(always)] unsafe fn font_klaar() -> bool { true }
+/// haar taal nog niet. Met een snelle kaart kan het bestand er voor het eerste scherm zijn; dan wachten we op het volgende.
+unsafe fn font_klaar() -> bool { read_volatile(0x136_dce0 as *const u32) != 0 }
 /// In plaats van de aanroep van FUN_014267d8 (schermtaak verwerkt een gebeurtenis). 0x10xx = teken hoofdscherm xx.
 #[no_mangle]
 unsafe extern "C" fn gebeurtenis() {

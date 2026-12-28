@@ -6,12 +6,14 @@ H = os.path.dirname(os.path.abspath(__file__)) + '/'
 from classic_chrome.features import cc_menu as CM, recipes_menu as RM
 from classic_chrome.config.film_sims import MENU_RECIPES
 sys.path.insert(0, H + '../py')
+sys.path.insert(0, H + '../gedeeld/py')
 import recept as RF
 import elf
+import plaatsen as P
 CM.TITLE = 'EXTRA'                                      # kop van de pagina (alleen in dit proces; onze/bouw.py zet hem per kaart)
 CM.SIZES['HDR'] = 0x20                                  # onze titel staat boven 0xffff: een instructie meer
 ELF = H + '../uit/code/xp1rec'
-GEBIED = (0x35000, 0x3f000)
+GEBIED = (P.RECEPTEN, P.RECEPTEN_EINDE)
 VER = "$ver"
 TABS = [0x6ac, 0x6ad, 0x6ae, 0x6af]                       # beelden van de tab in STIJL.BIN; bouw.py toetst dat ze gelijk zijn aan stijl/py/gvffkunst.py
 STOCK_FILMS = [0, 1, 2, 3, 4, 5, 6, 7, 0xb, 0xc]
@@ -80,11 +82,11 @@ class Recepten(CM.CCMenu):
         imm = lambda r, v: f'movw {r}, #{v & 0xffff}\n    movt {r}, #{v >> 16}'
         G = {s: self.fw.word(CM.ICON_TAB + 60 * s + 60) for s in range(3)}      # wat de strook voor een gekozen zesde tab leest: tabkolom, rijen, open lijst
         c = asm(f'''
-    {imm('ip', 0x3f000)}
-    ldr r6, [ip, #4]
+    {imm('ip', P.STARTER)}
+    ldr r6, [ip, #{P.ST_STAND}]
     cmp r6, #3
     ldreq r6, [ip]
-    {imm('ip', 0x54535058)}
+    {imm('ip', P.MERK_STARTER)}
     cmpeq r6, ip
     bne {self.S_CC:#x}
     {imm('r6', 0xff000000 | TABS[0])}

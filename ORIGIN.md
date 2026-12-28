@@ -15,7 +15,7 @@
 
 Code of fujimod / openfugaku-tools (GPL-2.0) is not used here. During development its tools were used for comparison, among other things for the table of firmware sections in `tools/firmware_image.py`; the code in that file was written separately.
 
-Numbers in the code such as `0xe92d48f0` are single instructions of the original firmware. They are used to check, before anything is changed, that the right firmware is there. Numbers such as `0x79e258` are addresses in it, and numbers such as `0x42d` are the numbers of its menu texts; the texts themselves are not here.
+Numbers in the code such as `0xe92d48f0` are single instructions of the original firmware. They are used to check, before anything is changed, that the right firmware is there. Numbers such as `0x79e258` are addresses in it, and numbers such as `0x42d` are the numbers of its menu texts; the texts themselves are not here. `gedeeld/instelnummers.json` and `gedeeld/contextwoorden.json` are lists of numbers only: which setting numbers, and which places in the data of a photo, the original firmware uses. Our own scripts found them, and the build stops if we would use one of them. `stijl/py/punten_gekeurd.json` holds shortened checksums of our own drawings.
 
 ## The folder prebuilt/ in the release
 

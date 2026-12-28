@@ -17,7 +17,7 @@ static FSIM: [u8; 10] = [0, 0, 0, 0, 0, 0, 7, 9, 8, 10];
 #[repr(C, align(64))]
 pub struct FilmStand { magic: u32, pub hud: u32, pub nu: u32, pub bkt: [u32; 3], k1: [u32; 4], k2: [u32; 4] }
 #[no_mangle] #[link_section = ".mod_stand2"]
-pub static mut FILMSTAND: FilmStand = FilmStand { magic: 0x4633_5058, hud: 0, nu: 0, bkt: [0; 3], k1: [0; 4], k2: [0; 4] };
+pub static mut FILMSTAND: FilmStand = FilmStand { magic: crate::plaatsen::MERK_FILMS as u32, hud: 0, nu: 0, bkt: [0; 3], k1: [0; 4], k2: [0; 4] };
 const _: () = { let mut v = 1; while v < 10 { assert!(crate::film_echt(CODE + v) == BAS[v as usize]); v += 1; } };
 #[repr(C)] pub struct Rij { r0: u32, r1: u32 }
 macro_rules! fs { ($($v:tt)+) => { read_volatile(addr_of!(FILMSTAND.$($v)+)) }; }
@@ -55,7 +55,7 @@ const fn rawcodes() -> [[u32; 3]; RIJEN + 1] { let c: [u8; 11] = [0, 5, 3, 6, 7,
 const fn rawcode(v: u32) -> u32 { if v < 6 { 8 + v } else { 14 } }
 /// Tabellen van de camera met de onze erachter: opnamemenu (keuzelijst en waarde), Q, bracketing (beeld en naam), RAW CONVERSION.
 /// Plaats: leeg stuk van de lader, vlak voor dat van de recepten (onze/films.py keurt het).
-const TAB: usize = 0x3_4a00;
+const TAB: usize = crate::plaatsen::FILMTAB;
 /// {verwijzing in de schermmodule, tabel}; de oude tabel staat er nog zoals de kaartmotor ze zette.
 static VELD: [(u32, u8); 14] = [(0x142_99fc, 0), (0x142_bd98, 0), (0x14b_b0d0, 0), (0x142_9a00, 1), (0x142_bd9c, 1), (0x14b_b0d4, 1), (0x142_c55c, 2), (0x142_f350, 2),
     (0x142_ecac, 3), (0x142_ecc4, 3), (0x142_ecdc, 3), (0x142_ecb0, 4), (0x142_ecc8, 4), (0x142_ecb0 + 0x30, 4)];
@@ -78,7 +78,7 @@ unsafe fn scherm() {
     while i < VELD.len() + 1 {
         let (a, t) = if i < VELD.len() { (VELD[i].0 as usize, VELD[i].1 as usize) } else { (RAWVELD, 5) };
         let oud = r32(a) as usize;
-        if oud >= 0x9000 && oud < 0xd000 {          // een tabel van de kaartmotor; anders is de schermmodule nog niet geladen (dan doet blad_begin dit) of al klaar
+        if oud >= 0x9000 && oud < crate::plaatsen::EFFECTEN {          // een tabel van de kaartmotor; anders is de schermmodule nog niet geladen (dan doet blad_begin dit) of al klaar
             let mut k = 0; while k < 11 { w32(tab(t) + 4 * k, r32(oud + 4 * k)); k += 1; }
             k = 0; while k < 9 { w32(tab(t) + 4 * (11 + k), match t { 2 => 0xff00_0000 | QB[k] as u32, 4 => FILM_VOL[k].0 as u32, _ => KORT[k].0 as u32 }); k += 1; }
             w32(a, tab(t) as u32);
@@ -105,11 +105,14 @@ fn nummer(c: u8) -> u32 { let v = c.wrapping_sub(CODE) as u32; if v <= N { v } e
 #[inline(never)] pub unsafe fn nazien() -> bool {
     let mut w = false;
     if fs!(nu) != 0 && opslag(0x3d) != BAS[fs!(nu) as usize] { zet_nr(0); w = true; }
-    // Na het aanzetten staat het livebeeld er al voor wij onze keuze van de kaart kennen: de camera haar instellingen opnieuw laten doorgeven (zoals shift_doorgeven in main.rs), hoogstens 20 keer.
-    let v = fs!(nu); if v != r32(GEVRAAGD) { w32(GEVRAAGD, v); w32(KEREN, 20); }
+    // Na het aanzetten staat het livebeeld er al voor wij onze keuze van de kaart kennen: de camera haar instellingen opnieuw laten doorgeven (zoals shift_doorgeven in main.rs), hoogstens 20 keer, om de 2 s, en nooit in de eerste 2 s: te vroeg verstoort het opstarten (gedeeld/klok.rs).
+    let v = toon();
+    // Zwart-wit telt niet in Movie en Panorama. Naar zo'n stand gaan is geen nieuwe keuze: de camera stelt haar livebeeld dan zelf opnieuw in. Vragen we het er midden in, dan valt ze terug op de vorige stand. Dus enkel vragen als er echt iets gekozen is, en klaar is klaar.
+    #[cfg(feature = "zwartwit")] { let k = fs!(nu) | (crate::anderen::zwartwit() as u32) << 8; if k != r32(GEVRAAGD) { w32(GEVRAAGD, k); w32(KEREN, 20); } if v == r32(GETOOND) { w32(KEREN, 0); } }
+    #[cfg(not(feature = "zwartwit"))] if v != r32(GEVRAAGD) { w32(GEVRAAGD, v); w32(KEREN, 20); }
     if v != r32(GETOOND) && r32(KEREN) != 0 && r32(0x9c_f4b0) == 3 {
-        let klok: unsafe extern "C" fn(*mut u32) = fw(0x96_a2e8); let mut t = 0u32; klok(&mut t);
-        if t.wrapping_sub(r32(TOEN)) >= 200 { w32(TOEN, t); w32(KEREN, r32(KEREN) - 1); let f: unsafe extern "C" fn() -> i32 = fw(0xef_5eec); f(); }
+        tikken!(t);
+        if t.wrapping_sub(r32(TOEN)) >= crate::klok::ms(2000) { w32(TOEN, t); w32(KEREN, r32(KEREN) - 1); let f: unsafe extern "C" fn() -> i32 = fw(0xef_5eec); f(); }
     }
     let mut i = 0; while i < 3 { let v = fs!(bkt[i]); if v != 0 && opslag(0x3f + i as u32) != BAS[v as usize] { write_volatile(addr_of_mut!(FILMSTAND.bkt[i]), 0); w = true; } i += 1; }
     w
@@ -155,7 +158,7 @@ pub unsafe extern "C" fn film_waarde() -> u32 { let v = fs!(nu); if v != 0 && r3
 
 // ---------- de foto ----------
 /// Eigen woord in de gegevens van een foto (zie MERK_PLAATS in ruis.rs): bits 0-3 de film van deze foto, 4-15 FILM 1-3 van een bracketing. Gaat mee in de RAF. Zonder onze film: nul.
-const PLEK: usize = 0x15f8;
+const PLEK: usize = crate::plaatsen::CTX_FILM;
 const MERK: u32 = 0x5846_0000;
 unsafe fn van_foto(c: usize) -> u32 { if c < 0x10_0000 { return 0; } let w = r32(c + PLEK);
     let v = if w & 0xffff_0000 == MERK { w & 15 } else if r32(c + 0x1478) == 0x1d { fs!(nu) } else { return 0 };          // 0x1d = Panorama: enkel het eerste beeld krijgt een begin (film_begin)
@@ -180,20 +183,30 @@ pub unsafe extern "C" fn film_conv(c: usize) { let v = raw_nu(); w32(c + PLEK, i
 
 // ---------- de kleur ----------
 /// Voor welke film vult de camera nu welk blok {adres van de context, nummer}? Er zijn er vijf: twee voor het livebeeld en de opname, twee voor het ontwikkelen, een voor het scherm.
-const VOOR: usize = TAB + 480; const VOORN: usize = 8;
+const VOOR: usize = TAB + 6 * 4 * RIJEN; const VOORN: usize = 8;
 /// Film waarmee het livebeeld het laatst ingesteld is, de laatste die we zelf vroegen, en hoe vaak nog.
 const GETOOND: usize = VOOR + 64; const GEVRAAGD: usize = GETOOND + 4; const KEREN: usize = GETOOND + 8; const TOEN: usize = GETOOND + 12;
+const _: () = assert!(GETOOND == VOOR + 8 * VOORN && TOEN + 4 == crate::plaatsen::FILMTAB_EINDE && crate::plaatsen::FILMTAB_EINDE <= crate::plaatsen::FILMRUIM);          // zes tabellen van RIJEN woorden, dan de contexten en vier tellers; aan() wist wat na de tabellen komt
 /// FUN_00f935b8(nieuw, oud): is de film gewijzigd? De opnametaak stuurt enkel wijzigingen door naar het livebeeld, en ziet twee van onze films op PROVIA als gelijk.
-#[no_mangle] pub unsafe extern "C" fn film_anders(f: *mut Rij) -> u32 { if fs!(nu) == r32(GETOOND) { return 0; } (*f).r0 = 1; 1 }
+#[no_mangle] pub unsafe extern "C" fn film_anders(f: *mut Rij) -> u32 { if toon() == r32(GETOOND) { return 0; } (*f).r0 = 1; 1 }
 /// Laatste stap (a_fx_nieuw): moet het livebeeld opnieuw ingesteld worden? FUN_010c4fb4 vergelijkt daarna met de film die het laatst getoond werd (0x13a0988); die maken we ongeldig.
-#[no_mangle] pub unsafe extern "C" fn film_nieuw() -> u32 { if fs!(nu) == r32(GETOOND) { return 0; } w32(0x13a_0988, !0); 1 }
+#[no_mangle] pub unsafe extern "C" fn film_nieuw() -> u32 { if toon() == r32(GETOOND) { return 0; } w32(0x13a_0988, !0); 1 }
 /// FUN_00f38848(context, MODE_FSIM): de camera zegt welke film de context krijgt. foto = adres van de foto + 0x2bd4, 0 = livebeeld.
 #[no_mangle]
 pub unsafe extern "C" fn film_context(ctx: u32, fsim: u32, foto: usize) {
-    let v = if foto != 0 { van_foto(foto.wrapping_sub(0x2bd4)) } else { let v = fs!(nu); w32(GETOOND, v); if past(v, fsim) { v } else { 0 } };
+    let v = if foto != 0 { van_foto(foto.wrapping_sub(0x2bd4)) } else { let v = toon(); w32(GETOOND, v);
+        #[cfg(feature = "zwartwit")] if v & ZW != 0 { zonder_tint(ctx); let w = v & !ZW; ZW | if past(w, fsim) { w } else { 0 } } else if past(v, fsim) { v } else { 0 }
+        #[cfg(not(feature = "zwartwit"))] if past(v, fsim) { v } else { 0 } };
     let mut i = 0; while i < VOORN - 1 && r32(VOOR + 8 * i) != ctx && r32(VOOR + 8 * i) != 0 { i += 1; }
     let p = VOOR + 8 * i; w32(p + 4, v); w32(p, ctx);
 }
+/// View in black & white (crate/src/film.rs, onze/peak.py): enkel het livebeeld, dus enkel een context zonder foto. Niet in Movie (0x29) en Panorama (0x1d).
+#[cfg(feature = "zwartwit")] const ZW: u32 = 0x100;
+/// Wat het livebeeld moet tonen: onze film, en met ZW erbij in zwart-wit.
+#[cfg(feature = "zwartwit")] unsafe fn toon() -> u32 { fs!(nu) | if crate::anderen::zwartwit() && !matches!(r32(0x9c_b300), 0x1d | 0x29) { ZW } else { 0 } }
+#[cfg(not(feature = "zwartwit"))] #[inline(always)] unsafe fn toon() -> u32 { fs!(nu) }
+/// Soort film op +0xc4 van een context: 2 = zonder kleur, 3 = SEPIA (zelfde 3x3, curve en 2x2, met een vaste tint erbij): die krijgt bij zwart-wit geen tint.
+#[cfg(feature = "zwartwit")] unsafe fn zonder_tint(ctx: u32) { if r32(ctx as usize + 0xc4) == 3 { w32(ctx as usize + 0xc4, 2); } }
 unsafe fn h(a: usize) -> *mut u16 { a as *mut u16 }
 unsafe fn s13(a: usize) -> i32 { let v = read_volatile(h(a)) as i32; (v & 0xfff) - (v & 0x1000) }
 unsafe fn z13(a: usize, v: i32) { let v = if v > 4095 { 4095 } else if v < -4096 { -4096 } else { v }; write_volatile(h(a), v as u16); }
@@ -201,6 +214,10 @@ unsafe fn z13(a: usize, v: i32) { let v = if v > 4095 { 4095 } else if v < -4096
 #[no_mangle]
 pub unsafe extern "C" fn film_kleur(ctx: u32, uit: usize, soort: u32) {
     let mut v = 0; let mut i = 0; while i < VOORN { let p = VOOR + 8 * i; if r32(p) == ctx { v = r32(p + 4); break; } i += 1; }
+    #[cfg(feature = "zwartwit")] if v & ZW != 0 {          // zoals 3.82 zelf bij MONOCHROME: 2x2 op nul, dus geen Cr en Cb; 3x3 en curve, en dus de helderheid, blijven die van de film
+        if soort > 1 { let m = uit + if soort == 2 { 0x26 } else { 0x14 }; let mut i = 0; while i < 4 { write_volatile(h(m + 2 * i), 0); i += 1; } return; }
+        v &= !ZW;
+    }
     if v == 0 || v > N || r32(ctx as usize + 0xc4) != if v > 5 { 2 } else { 0 } { return; }
     let k = &data::KLEUREN[if v > 5 { 5 } else { v as usize - 1 }];
     match soort {

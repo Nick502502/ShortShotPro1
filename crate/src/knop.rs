@@ -4,6 +4,7 @@
 //! De lijst is die van de pijl omlaag (param 0xe) met een regel MACRO bovenaan: waarde 4, de enige van de 16 die de camera zelf nooit in haar lijst toont.
 //! Bewaren: \SHOTPRO\FNKNOP.BIN en een tweede kopie FNKNOP.BAK, allebei met controlegetal. De instellingen van de camera zelf blijven zoals ze zijn.
 use crate::{b, fw, r32, recept, st, w8, Blok};
+use crate::plaatsen as P;
 use crate::bestand::{afbreken, grootte, inlezen, openen, sluiten, wegschrijven, ONG};
 use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
 
@@ -85,7 +86,7 @@ static mut TEKEN: u32 = T_TEKEN;
 unsafe extern "C" fn knop_tekst(nr: u32) -> u32 {
     let (plek, bron) = match nr { T_TITEL => (0, 0x97), T_REGEL => (1, 0x94), T_RIJ => (2, 0x209), _ => (3, 0) };
     let Some(t) = (*addr_of_mut!(KNOP_TEKST)).get_mut(plek) else { return 0 };
-    let dun = r32(0x3_f000) == 0x5453_5058 && r32(0x3_f004) == 3; let klein = dun && r32(0x36_0014) == 1 && matches!(r32(crate::scherm::TAAL), 1 | 9);          // zoals scherm.rs, klein()
+    let dun = r32(P::STARTER) == P::MERK_STARTER as u32 && r32(P::STARTER + P::ST_STAND) == 3; let klein = dun && r32(P::STIJL_FONT) == 1 && matches!(r32(crate::scherm::TAAL), 1 | 9);          // zoals scherm.rs, klein()
     let mut n = 0; let mut eerste = true;
     if bron == 0 || (nr == T_RIJ && !dun) { t[0] = BLOEM; n = 1; }          // de dunne stijl heeft in deze lijst geen pictogrammen
     if bron != 0 {
