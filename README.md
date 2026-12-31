@@ -1,3 +1,5 @@
+> **Deprecated:** the 4.x versions are no longer developed or fixed. They are replaced by 5.0.wild: [v5.0-wild.14](https://github.com/Nick502502/ShortShotPro1/releases/tag/v5.0-wild.14). That is still an experimental test version.
+
 # ShortShotPro1 4.6
 
 Custom firmware for the original **Fujifilm X-Pro 1**, for firmware **3.82** only. It starts from an SD card. Nothing is flashed: take the card and the battery out, and the camera starts with its normal firmware.
