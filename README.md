@@ -11,6 +11,10 @@ Custom firmware for the original **Fujifilm X-Pro 1**, for firmware **3.82** onl
 
 **Do you use wild-13 or wild-14?** There, Reset in the Set-up menu freezes the camera when one of our own film simulations is selected. wild-15 fixes that.
 
+![Six screens: standard view, custom view, peaking, film simulations, recipes and the Extra page](docs/screenshots/overview.png)
+
+Screens from the emulator, with our own test picture in the live view. More under [Screenshots](#screenshots).
+
 ## New in wild-15, compared with wild-14
 
 **Buttons and dial**
@@ -51,6 +55,30 @@ Custom firmware for the original **Fujifilm X-Pro 1**, for firmware **3.82** onl
 - If `SHOTPRO/WILD.BIN` is missing or damaged, the camera starts its normal 3.82, with an orange light and WILD NOT READ above the menu.
 
 Removed on purpose: all menu languages except English, IMAGE SEARCH, playback by date, photobook assist, mark for upload, print order and the shop demo. They come back when you start without the card.
+
+## Screenshots
+
+Screens from the emulator, with our own test picture in the live view.
+
+![Eight screens: optical viewfinder, electronic level, quick menu, edit a recipe, display settings, custom view settings, button setting and zoom in playback](docs/screenshots/viewfinder-menus.png)
+
+Each screen by itself, in the size of the camera:
+
+- [Standard view, small text, automatic ISO up to 3200](docs/screenshots/01-standard.png)
+- [Custom view with grid, scales and large values](docs/screenshots/02-custom.png)
+- [Standard view with the electronic level](docs/screenshots/03-standard-level.png)
+- [Manual focus with red peaking](docs/screenshots/04-manual-focus-peaking.png)
+- [Film simulation list with the added films](docs/screenshots/05-film-simulation.png)
+- [Recipes, read from the SD card](docs/screenshots/06-recipes.png)
+- [Editing a recipe in the camera](docs/screenshots/07-edit-recipe.png)
+- [The Extra page: halation, grain, peaking and more](docs/screenshots/08-extra-menu.png)
+- [Display custom setting, split by view](docs/screenshots/09-display-custom-setting.png)
+- [Settings of the custom view](docs/screenshots/10-custom-view-settings.png)
+- [Choose what the left selector button does](docs/screenshots/11-selector-left-setting.png)
+- [Choose what the right selector button does](docs/screenshots/12-selector-right-setting.png)
+- [Quick menu with a recipe active](docs/screenshots/13-quick-menu.png)
+- [Zoomed in on a photo with the command dial](docs/screenshots/14-playback-zoom.png)
+- [Overlay of the optical viewfinder, 800 x 600. The scene itself is seen through the glass](docs/screenshots/15-optical-viewfinder.png)
 
 ## Reported from real cameras
 
