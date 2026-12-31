@@ -1,123 +1,62 @@
 # Manual
 
-**Read the warning in [README.md](README.md) first: this is barely tested on real cameras.** One tester reports that an earlier preview build of 4.4 starts and takes normal photos. This release, 4.6, has not run on a real camera yet. Everything new in 4.5 and 4.6 has only been tried in an emulator (see "Testing" in the README).
+**Read the warnings in [README.md](README.md) first.** This is an experimental test version. wild-15 runs well on one real X-Pro 1, the maintainer's own; the long test round in the emulator is still running. On another camera, with the older wild-12, PLAY often did not respond, and the viewfinder curtain got stuck and the battery ran empty; that cause is unknown.
 
-The order is: prepare, four test cards, and only then ShortShotPro1. **Stop at every result that is not in the tables below**, and report it.
+**Stop at every result that is not described here**, and report it.
 
 ## Never do this
 
-- Never put `FPUPDATE.DAT` on a card, and never switch on with **DISP/BACK** held down. That is Fujifilm's update mode.
+- **Never flash it.** This version runs from the SD card only.
+- **Never put `FPUPDATE.DAT` on this card.** The build needs that file on your computer; it does not belong on a card.
+- **Never switch on with DISP/BACK held down** while there is an `FPUPDATE.DAT` on a card. That is Fujifilm's update mode. You do not need those buttons to see the version: read it from a photo, as described below.
 - If the camera ever mentions an update: do not confirm, switch off, take the battery out.
-- Never use a card or file from somebody else.
-- Do not format test cards 1 to 4 in the camera: that removes the start files. For ShortShotPro1 itself, see "Formatting the card" below.
-- Never mix `ffboot.bin` and `STIJL.BIN` of two versions. Always replace both.
+- Never use a card or file from somebody else, and never share your own.
+- Never mix files of two builds. Always replace `ffsys.bin`, `ffboot.bin` and `SHOTPRO/WILD.BIN` together.
 - Do not take the card out while the camera is on.
+
+## Battery
+
+- Use a **full battery**, preferably a newer one.
+- **Take it out of the camera when you are done**, also when the camera is switched off. Do not leave it in until next time.
+- If the battery drains faster than normal, or the viewfinder curtain hangs halfway: camera off, battery out, card out. Write down what you did just before and report it.
 
 ## Preparing
 
-1. **Check the firmware.** Take a JPG with the normal camera and run `python3 tools/photo_version.py PHOTO.JPG` on the original file. It must say **Ver3.82**. Any other version: stop. These cards do not fit.
-2. Photograph every page of the menu, and CUSTOM 1 to 7, with your phone.
-3. Set QUICK START MODE to ON, POWER SAVE MODE to OFF, AUTO POWER OFF to OFF and FILM SIMULATION to PROVIA.
-4. Have a full battery ready, and SD cards of **at most 32 GB** without photos you need.
+1. **Check the firmware.** Take a JPG with the normal camera and run `python3 tools/photo_version.py PHOTO.JPG` on the original file. It must say **Ver3.82**. Any other version: stop.
+2. If you never used one of our cards on this camera, first do the four test cards, in order. They are only in the zip of [release v4.6](https://github.com/Nick502502/ShortShotPro1/releases/tag/v4.6); that version is deprecated, but its test cards are still the ones to use. They show that starting from the card works, make a backup, and test the memory. Known false alarm: if your camera has a bad memory block inside the firmware area, `check_backup.py` says that many pages differ and "this is not exactly the official 3.82". It does not know that the camera skips such a block. Report it before you go on; one tester had this, and his firmware was the normal 3.82.
+3. Photograph every page of the menu, and CUSTOM 1 to 7, with your phone.
+4. Set QUICK START MODE to ON, POWER SAVE MODE to OFF, **AUTO POWER OFF to OFF** and FILM SIMULATION to PROVIA. On the maintainer's camera a test card stopped halfway with AUTO POWER OFF on; that may have been the reason.
 
-## Making a card
+## Making the card
 
-1. Format the SD card on a computer as **FAT32** (not exFAT).
-2. Copy the **contents** of one folder from `build/cards` to the top level of the card: `ffboot.bin`, `ffsys.bin` and, if there is one, the folder next to them.
+1. Use an SD card of **16 or 32 GB** without photos you need. Format it on a computer as **FAT32** (not exFAT).
+2. Copy the **contents** of `build/card` to the top level of the card: `ffboot.bin`, `ffsys.bin` and the folder `SHOTPRO`. Nothing else.
 3. Eject the card, take it out and put it back in. Otherwise you check the computer's memory instead of the card.
-4. Check the copy: `python3 tools/verify.py --card /path/to/card 1-start-marker` (use the name of the folder you copied). It must say IDENTICAL or SAME CODE. A damaged copy can still start halfway, so do not skip this.
+4. Check the copy: `python3 tools/check_card.py build/card /path/to/card`. It must say **THE CARD IS GOOD**.
 
-The folder on test card 4 is called `FUJIMOD`, the one of ShortShotPro1 is called `SHOTPRO`. That is how it should be: the test cards are older.
+**Coming from an earlier version, 4.x or 5.0.wild?** Your recipes are in `SHOTPRO/RECEPTEN.BIN`. Keep them: copy that file to the computer first and put it back afterwards, or use another card. Replace only `ffsys.bin`, `ffboot.bin` and `SHOTPRO/WILD.BIN`, all three, and do not drag the whole folder `SHOTPRO` over the old one: on a Mac that removes everything that was in it. `check_card.py` then says that `RECEPTEN.BIN` is different; that is fine. If you forget one of the three, the camera starts its normal 3.82. Your display settings of wild-14 stay too; only Focus aid starts at Off again.
 
-## Starting from a card
+## Starting
 
-1. Camera off. Take the battery out, wait ten seconds, put it back.
-2. Insert the card.
-3. Hold **Fn** and at the same time press the **command dial** on the back (press it like a button, do not turn it).
-4. Switch the camera on and keep holding both for five seconds.
-5. Wait thirty seconds. **Do not touch the shutter button.** A green light that flickers is normal.
+1. Camera off. Take the battery out, wait ten seconds. Insert the card. Put the battery in.
+2. Hold **Fn** and at the same time press the **command dial** on the back (press it like a button, do not turn it).
+3. Switch the camera on and keep holding both until the green light burns or flickers. **Then let go of both at once.**
 
-Do this from step 1 for every other card: without taking the battery out, the previous card stays in the camera's memory.
-
-**Black screen?** Wait a full minute. Still black: battery out, card out, wait ten seconds, battery in, switch on normally. The camera then starts as always. Three times black with the same card: stop and report it.
-
-**The proof is in the photo.** After every start, take a photo and run `photo_version.py` on it. Ver3.89 means one of our cards was running, Ver3.82 is the normal firmware. (The number 3.89 is only a marker.)
-
-## Test card 1: start marker
-
-Changes nothing except the version number in photos. Start from the card and take a photo.
-
-| The photo says | Then |
+| You see | It means |
 |---|---|
-| Ver3.89 | it works, go on |
-| Ver3.82 | the card was not used. Try twice more: battery out, and really press the dial. Then try another SD card |
-| no photo, black screen | see "Black screen" above |
+| Green flickers, then the shooting screen | 5.0.wild is running. The menu has a page **Extra** (tab with three sliders) |
+| Orange for a second or two, then the normal camera; the menu says WILD NOT READ at the top | `SHOTPRO/WILD.BIN` is missing or damaged. Normal 3.82 is running. Copy the card again |
+| No light | The camera did not read the card. It starts normally or stays dark: battery out, wait ten seconds, and once more |
 
-Now switch off, wait a minute, switch on without holding any button and take another photo. Both answers are fine: Ver3.89 means the start survives switching off for a short time, Ver3.82 means you start with Fn and the dial every time. Write down which one it was.
+**Black for a full minute?** Battery out, card out, wait ten seconds, battery in, switch on normally. Still black? Format the card again on a computer, copy the files again and leave the battery out for a moment: that solved it once on a real camera. Three times black: stop and report it.
 
-## Test card 2: read test (USB)
+**Which version is running?** Take a photo and run `photo_version.py` on it. Ver3.89 means one of our cards was running, Ver3.82 is the normal firmware. (The number 3.89 is only a marker, the same one as in 4.6.)
 
-This card lets a computer read the camera's memory over USB. It cannot write. If you have no Linux computer with a USB cable for the camera, skip this card and say so in your report.
+**Off and on again:** in the emulator 5.0.wild keeps running when you use the switch. We have no exact report from a camera yet. If you see the normal menus, start again with Fn and the command dial.
 
-1. `venv/bin/pip install pyusb`
-2. Linux only lets you use the camera after this (once; then plug in again):
-   ```sh
-   echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="04cb", ATTR{idProduct}=="0280", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-xpro1.rules
-   sudo udevadm control --reload
-   ```
-3. Start from the card. Only then plug in the cable. The camera's menu does not respond while it is connected.
-4. `venv/bin/python testcards/read/read_usb.py what`, then `venv/bin/python testcards/read/read_usb.py backup my-camera`
+## Using it
 
-| The program says | Then |
-|---|---|
-| RESULT: BACKUP OK | unplug, go on |
-| RESULT: NORMAL FIRMWARE | the card did not start: start again |
-| RESULT: FAILED, UNKNOWN or NOT OK | cable out, battery out, report it. Do not go on |
-
-Keep the folder `my-camera` in two places. It belongs to your camera: do not share it.
-
-## Test card 3: backup
-
-Copies the whole internal memory of the camera to the SD card (136 MB). It only reads the camera. There is no program to put the copy back; it is there so that we know exactly what was in your camera.
-
-1. Empty SD card of 4 to 32 GB, full battery, lens on the camera, AUTO POWER OFF on OFF.
-2. Start from the card. Stay in the shooting display and touch nothing. No text after half a minute, or no lens with contacts? Press DISP/BACK once.
-3. You see `BACKUP WAIT`, then `BACKUP 1%` to 100%, then `CHECK 1%` to 100%. We expect 3 to 10 minutes; nobody has measured it on a camera.
-
-| The display says | Then |
-|---|---|
-| `BACKUP OK` | switch off, card into the computer. `BAD` or `DIFF` with a number behind it is not dangerous: report it |
-| `BACKUP STOP CARD FULL` or `CARD WRITE` | battery out, another SD card, again |
-| `BACKUP STOP` and another word | photo of the display, battery out, report it |
-| the number does not change for two minutes | battery out, try once more. The same again: stop and report it |
-
-4. `python3 testcards/backup/check_backup.py /path/to/card/XP1BACK --update /path/to/FPUPDATE.DAT`
-
-**Only go on when it says COPY OK.** Keep the folder `XP1BACK` in two places and send it to nobody: it contains the serial numbers of your camera and lenses.
-
-## Test card 4: memory test
-
-Fills the memory that ShortShotPro1 wants to use with a pattern, and keeps checking that the camera leaves it alone.
-
-1. Copy the folder `FUJIMOD` too. Lens on the camera. Start from the card.
-2. The shooting display shows `MEM WAIT`, and after about ten seconds `MEM OK 0m`. No text: press DISP/BACK, or look at the display on the back instead of the viewfinder.
-3. Use the camera for twenty minutes without switching it off: some photos in JPG and RAW, a burst until it slows down, a panorama, a one-minute movie, look at photos and zoom in, convert a RAW (playback, MENU, RAW CONVERSION), all menus and the Q menu.
-4. Go back to the shooting display and leave the camera alone for half a minute. Read the line and photograph it with your phone.
-
-| The display says | Then |
-|---|---|
-| `MEM OK 15m` or a higher number | good, go on |
-| `MEM OK` with a lower number | use the camera a bit longer, look again |
-| `MEM BAD` and eight characters | stop. Not harmful to the camera, but ShortShotPro1 must not be used. Report the eight characters |
-| still `MEM WAIT` after a minute | stop and report it |
-
-5. Send the files `MEM001.TXT`, `MEM002.TXT` and so on from the folder `FUJIMOD` with your report. They contain only memory addresses and times.
-
-## ShortShotPro1
-
-Only after the four test cards. Copy the contents of `build/cards/ShortShotPro1`: `ffboot.bin`, `ffsys.bin` and the folder `SHOTPRO`. Start from the card as above. It works if the menu has a page **Extra** (tab with three sliders). In 4.6 that page has seven lines: Halation, Grain, Effects on photos, Peaking, View in black & white, 4:3 preview and Recipes.
-
-**Coming from 4.4 or 4.5?** The test cards are the same, and card 4 covers all the memory that 4.6 uses: if all four were good, you need not repeat them. Copy your own `SHOTPRO/RECEPTEN.BIN` to the computer first, and `EFFECT.BIN` and `FNKNOP.BIN` too if you want to keep your choices on the page Extra and for the MACRO button. Then replace **both** `ffboot.bin` and `STIJL.BIN`, put your own files back, and take the battery out for ten seconds before you start. If you see View in black & white on the page Extra, 4.6 is running.
+The menu is in English only.
 
 ### Recipes
 
@@ -151,12 +90,43 @@ The sixth line of NOISE REDUCTION, below -2. In the Q menu: one click past -2. I
 ### Manual focus
 
 - **Red peaking:** focus switch on M, MF ASSIST on FOCUS PEAK HIGHLIGHT. On the page Extra, choose **Peaking**: White low, White high, Red low or Red high (starts as Red high). It works on the LCD and in the electronic viewfinder, disappears on a half press and never ends up in the photo. Movies and HDMI keep the white peaking. If red flickers in bright light, choose White and report it. With a lot of noise, high can mark parts that are not sharp: use low.
-- **Magnifier in the optical viewfinder:** hold the command dial. The electronic viewfinder shows the magnifier until you let go. A short press leaves it on, as before. A half press always takes you back. Holding the dial no longer switches MF ASSIST in the optical viewfinder.
-- **Contrast bar in the optical viewfinder:** with MF ASSIST on FOCUS PEAK HIGHLIGHT, a bar appears under the AF frame. Turn past the sharpest point and back: green means you are there again. The first time it stays white, because the camera does not know the highest point yet. A half press starts over. MF ASSIST on STANDARD: no bar. Treat it as a hint; the magnifier is the real check.
+- **Magnifier in the optical viewfinder:** hold the command dial. The electronic viewfinder shows the magnifier until you let go; then the optical viewfinder always comes back. A short press leaves it on, as before. A half press always takes you back. A half press also closes the magnifier when SHOOT WITHOUT LENS is OFF; the camera then still takes no photo, as in normal 3.82, so set it to ON for a lens without contacts. Each look moves the viewfinder curtain twice. If you hear or feel the curtain stick, stop: camera off, battery out. Holding the dial does not switch MF ASSIST in the optical viewfinder.
+- **Focus aid, optical viewfinder only:** a small bar under the focus frame. **It starts at Off**: switch it on in DISP. CUSTOM SETTING, Optical finder, Focus aid. It works with every choice of MF ASSIST, and also with lenses without contacts.
+  1. Put the focus frame **in the middle**. The camera always measures there in manual focus; with the frame elsewhere there is no bar.
+  2. Turn the focus ring slowly. The bar fills up as the contrast rises.
+  3. Go past the sharpest point. A line at the right end means that the camera now knows that point.
+  4. Turn back until bar and frame are **green**.
+
+  Yellow means that the measurement is too full (very busy or very bright subject): then the bar says nothing. A half press starts over, and so does pointing at something else. **Green is a hint. At wide apertures, always check with the magnifier.** How often green is right has not been measured on a real camera.
 
 ### Lenses without contacts
 
-Set SHOOT WITHOUT LENS to ON. In MOUNT ADAPTOR SETTING, **Lens 5** and **Lens 6** now also offer Distortion correction, Color shading correction and Peripheral illumination correction, each lens with its own values. Lens 1 to 4 are as before. Not known yet: how strong each step is in a real photo. A metal adapter that touches the contacts may be seen differently; then the lines stay grey.
+**Frame distance** (DISP. CUSTOM SETTING, Optical finder) chooses the distance for which the bright frame in the optical viewfinder is right. Off also works with a Fujifilm lens; the distances do not, because then the camera moves the frame itself:
+
+| Choice | You see |
+|---|---|
+| Auto (at the start) | as in normal 3.82: a white frame for infinity and a blue one for 2 m |
+| 1 m, 1.5 m, 2 m, 3 m, 5 m, Infinity | one frame, for that distance. The focus frame moves along |
+| Off | no bright frames. This also hides the frame for 16:9 and 1:1 |
+
+The frame follows the focal length in MOUNT ADAPTOR SETTING. The brightness of the display in the optical viewfinder now follows the light, also without contacts.
+
+**Set SHOOT WITHOUT LENS to ON.** With OFF, the camera sees no lens and takes no photo. In MOUNT ADAPTOR SETTING, **Lens 5** and **Lens 6** now also offer Distortion correction, Color shading correction and Peripheral illumination correction, each lens with its own values. Lens 1 to 4 are as before. Not known yet: how strong each step is in a real photo. A metal adapter that touches the contacts may be seen differently; then the lines stay grey.
+
+### Shutter speed with the command dial
+
+- In **S and M**, turn the command dial: 1/3 stop per click, in the same range left and right had before. With the shutter speed dial on 1/125 that is 1/80 to 1/200. In P it shifts the program, as left and right did.
+- **Press** the dial for the magnifier, as before. If the dial turns one click while you press it, the camera takes that click back. In the optical viewfinder that happens only when the magnifier closes, and not with the focus switch on S or C.
+- With a lens that has contacts but no aperture ring, the dial sets the aperture, as in normal 3.82. Use left and right for the shutter speed there: see the next section.
+
+### Left and right as buttons
+
+Left and right are two separate buttons. **Both start at Off and then do nothing on the shooting screen.** In menus and playback they work as always.
+
+- MENU/OK, FUNCTION (Fn) SETTING, **Selector left** and **Selector right**. Or hold left or right for a second and a half on the shooting screen (not when that button is on Shutter speed).
+- The choices are those of the MACRO button, plus Off and **Shutter speed**. Shutter speed gives left and right back what they did before: shutter speed in 1/3 stops, or program shift in P.
+- In Panorama and Movie they keep the function of the camera.
+- With the selector locked (long press on MENU/OK) they do nothing.
 
 ### Exposure compensation in M with AUTO ISO
 
@@ -164,7 +134,17 @@ Fixed shutter speed, fixed aperture, ISO on one of the AUTO settings: the exposu
 
 ### MACRO button
 
-Hold it for a second and a half for a list of 16 choices, including Recipes. Or use the third line of FUNCTION (Fn) SETTING. After that, a short press does what you chose; it starts as MACRO. The macro strip now opens when you release the button. The choice is stored in `SHOTPRO/FNKNOP.BIN`, with a copy in `FNKNOP.BAK`.
+Hold it for a second and a half for a list of choices, including Recipes and FOCUS CHECK. Or use the third line of FUNCTION (Fn) SETTING. Holding it also works while the selector is locked (long press on MENU/OK); that is a known fault. After that, a short press does what you chose; it starts as MACRO. The macro strip now opens when you release the button. The choice is stored in `SHOTPRO/FNKNOP.BIN`, with a copy in `FNKNOP.BAK`.
+
+### FOCUS CHECK on a button
+
+Hold Fn, down, left, right or MACRO for a second and a half and choose FOCUS CHECK. Set the focus switch on the front to **M**. A press of the button turns the magnifier on and off; turn the command dial to switch between 3x and 10x. With autofocus the button does nothing. In normal 3.82 that button then does what it did from the factory.
+
+### PLAY
+
+**Zoom with the command dial:** turn right to zoom in, left to zoom out. From the full photo, left goes to the overviews with small photos. Press the dial to go straight to the focus point, and once more to go back to the full photo. **Browsing is on left and right only**; the dial used to do that too. It takes 20 clicks to zoom in completely.
+
+If you press PLAY right after a photo, or while Halation or Grain is being computed, the camera remembers it and opens playback as soon as it can. Another button, or 30 seconds, cancels it. If PLAY does not respond on your camera, please write down: how long after the last photo, with or without Halation or Grain, whether MENU still worked, and whether it also happens without the card.
 
 ### View in black & white
 
@@ -172,7 +152,7 @@ Page Extra, **View in black & white** (Off, On; starts as Off). The live view is
 
 ### 4:3 preview
 
-Page Extra, **4:3 preview** (Off, On; starts as Off). The live view fills the whole LCD. With 3:2, arrows show that the photo continues left and right; with 16:9, 1:1 and XPan, lines show where it ends. The photo itself does not change. Not in the viewfinders, movies, panorama or multiple exposure. First check that L 4:3 looks right with this option Off: both use the same display size.
+Page Extra, **4:3 preview** (Off, On; starts as Off). The live view fills the whole LCD. With 3:2, the photo continues left and right of what you see (4.6 showed arrows for that; they are gone); with 16:9, 1:1 and XPan, lines show where it ends. The photo itself does not change. Not in the viewfinders, movies, panorama or multiple exposure. First check that L 4:3 looks right with this option Off: both use the same display size.
 
 ### Formatting the card
 
@@ -182,7 +162,7 @@ On a card of 4 to 32 GB, FORMAT can keep ShortShotPro1. Read the second line of 
 |---|---|
 | Erases photos, keeps mod | erases the photos; the firmware, recipes and settings stay |
 | Cannot keep mod: all erased | erases everything. Choose Cancel and copy the folder `SHOTPRO` to a computer first |
-| Erase all data | erases everything: no ShortShotPro1 on this card, or `STIJL.BIN` was not loaded |
+| Erase all data | erases everything: no ShortShotPro1 on this card, or `WILD.BIN` was not loaded |
 
 Other files on the card are always erased. Do not switch off or take the card out until the FORMAT screen is gone. If the power fails, the normal firmware starts and you copy the files again on a computer. Not known yet: whether a real camera starts from a card restored this way. Try it first with a card without important photos.
 
@@ -192,7 +172,7 @@ Other files on the card are always erased. Do not switch off or take the card ou
 - **RAW CONVERSION** (playback, photo with RAW, MENU/OK): always uses the page Extra. Q creates, OK saves.
 - **Normal photos:** also set Effects on photos to On (it starts as Off). Then every single photo with a JPEG gets them. Not in continuous shooting, bracketing, multiple exposure, panorama, movies or RAW only.
 - If the chosen recipe has its own Halation or Grain, that wins, also only with Effects on photos on On. The RAF itself never changes.
-- Saving takes longer. You can go on taking photos; PLAY does nothing for a moment and switching between display and viewfinder waits until the work is done. **Wait before you take the card out or switch off.**
+- Saving takes longer. You can go on taking photos; a press of PLAY is remembered and opens playback when the work is done, and switching between display and viewfinder waits until the work is done. **Wait before you take the card out or switch off.**
 
 ### Image sizes
 
@@ -200,25 +180,75 @@ IMAGE SIZE has two more lines, **L 4:3** and **L XPan**. A RAF always keeps the 
 
 ### Shooting display
 
-Press DISP/BACK until you see CUSTOM. Choose what it shows in DISP. CUSTOM SETTING.
+DISP/BACK switches between the views.
+
+**STANDARD** shows one bar at the bottom: on the left the exposure as a number, then shutter speed, aperture, ISO and battery.
+
+- **Shutter speed** is always there, also when the camera chooses it. Without a half press it is an estimate: usually within 1/4 stop, more in very low light or in bright light with an AF lens. The value on a half press is the right one. It can be red in the dark.
+- **ISO** on AUTO shows the upper limit you set, for example ISO A3200. A half press shows the ISO the camera picked.
+- The number is your exposure compensation. In M with a fixed ISO it is how far the light meter is off; red means two stops or more, two dashes means outside the range of the meter. In B there is no number.
+- The letter P/A/S/M, the distance scale and the MF sign are gone from this view. Signs for panorama, movies and multiple exposure stay.
+- A battery that is almost empty always shows, in red. The battery stays visible during a half press.
+
+**CUSTOM** can be arranged on the camera.
+
+**The settings:** MENU/OK, fourth tab, DISP. CUSTOM SETTING. First choose the view, then you see only the lines of that view. MENU/OK or right changes a line. DISP/BACK goes one step back. Your choices stay after you switch off and after a cold start. They are stored in the camera with its other settings, not on the card.
+
+**Standard view** (the STANDARD view on the LCD and in both viewfinders)
+
+| Lines | Choices |
+|---|---|
+| Exposure scale, Electronic level, Battery level | Off, On. At the start: Off, Off, On |
+| Text size | Medium, Small, Large: the size of the bar at the bottom. Starts at Medium |
+
+**Custom view** (CUSTOM on the LCD and in the electronic viewfinder)
+
+| Lines | Choices |
+|---|---|
+| Layout | Full, Info, Quiet. Own means that you changed something |
+| Shutter speed, Aperture, ISO, Exposure value, Shooting mode, Metering | Off, On |
+| Values place, Values size | Left or Centre, Large or Small |
+| Exposure scale | Off, Bottom, Left |
+| Film simulation, Image quality, White balance, Dynamic range, Image size, Frames remaining, Battery level | Off, On |
+| Frames and battery | Bottom, Top |
+| Histogram, Histogram place | Off, Small, Large; one of the four corners |
+| Framing guideline, Electronic level, MF scale, AF scale, MF sign, Flash, Drive and macro | Off, On |
+| AF frame | On, Half press (only while you half press) |
+| Reset custom view | puts this view back to Full. The other two views stay |
+
+**Optical finder** (CUSTOM in the optical viewfinder)
+
+| Lines | Choices |
+|---|---|
+| Frame distance | see "Lenses without contacts" |
+| Focus aid | see "Manual focus" |
+| Framing guideline, Electronic level, Histogram, Exposure scale, Metering, Film simulation, White balance, Dynamic range, Frames remaining, Battery level, MF scale, AF scale, Flash | Off, On |
+| Shutter, aperture, ISO | Off, On, for the three together |
+| Image size and quality | Off, On, for the two together |
+
+In the optical viewfinder, ISO on AUTO shows a small ISO AUTO with the limit next to it. In movies, the camera's own list is used. MF scale is the distance scale; with a lens without contacts it has no pointer.
+
+### Reset
+
+MENU/OK, Set-up, Reset, OK puts back the settings of the camera **and also our own display settings**: all lines of DISP. CUSTOM SETTING above. The page Extra, the image size and the film simulation go back too. The chosen recipe goes to Off; **your list of recipes stays.** Write down your own settings first.
+
+In wild-13 and wild-14 this froze the camera when one of our own film simulations was selected. In wild-15 it does not. If the screen ever stays black after Reset: battery out, wait ten seconds, start again, and report it.
 
 ## Back to normal
 
-1. Set FILM SIMULATION to a normal one first (for example PROVIA): the normal firmware does not know Classic Chrome. If you forget it with one of the six new films, the camera is on PROVIA or MONOCHROME by itself. Set Recipes to Off.
+1. Set FILM SIMULATION to a normal one first (for example PROVIA), and Recipes to Off.
 2. Switch off, take the battery and the card out, wait ten seconds, put the battery in, switch on.
 3. Take a photo: it says Ver3.82 again. Ver3.89: the battery was out too briefly, wait a minute.
 
-ShortShotPro1 writes nothing to the camera's permanent memory. The camera itself saves its settings there when you switch off, as always, and that includes settings you changed while the card was running.
+5.0.wild does not change the firmware in the camera. The camera itself saves its settings in its memory when you switch off, as always, and that includes settings you changed while the card was running.
 
 ## If something goes wrong
 
-- Normal Fujifilm menus instead of the thin ones, and no Halation, Grain or extra films: `STIJL.BIN` is missing, damaged or from another build. `ffboot.bin` and `STIJL.BIN` belong together.
-- A damaged card can make the start take half a minute longer.
-- The camera hangs and does not switch off: battery out, wait ten seconds, start again. The normal firmware 3.82 can very rarely freeze on a half press; ShortShotPro1 repairs that. We found it in the code and in the emulator and do not know whether a real camera does it. With a screen on the HDMI output we could not trigger it in normal use; the repair covers that too, as a precaution. Write down when it happened.
+- The camera hangs and does not switch off: battery out, wait ten seconds, start again. Write down the screen and the button.
 - PROTECTED CARD: the lock on the SD card is on.
 - Card error after FORMAT: the card did not return what was written to it. Format once more without switching off, or use another card.
 - The normal firmware starts after FORMAT: copy the files again on the computer.
 
 ## What to report
 
-Which card and which step, camera firmware, lens or adapter (with or without contacts), brand and size of the SD card, what you pressed, what you saw, and a photo of the display. For photos: the original file. **Never send** the folders `XP1BACK`, `my-camera` or `build`.
+Say that it is **5.0.wild-15**. Which step, lens or adapter (with or without contacts), brand and size of the SD card, how old and how full the battery was, what you pressed, what you saw, and a photo of the display. For photos: the original file. **Never send** the folder `build`, the files on the card, or a backup of your camera.

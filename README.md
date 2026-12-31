@@ -1,208 +1,161 @@
-> **Deprecated:** the 4.x versions are no longer developed or fixed. They are replaced by 5.0.wild: [v5.0-wild.14](https://github.com/Nick502502/ShortShotPro1/releases/tag/v5.0-wild.14). That is still an experimental test version.
+# ShortShotPro1 5.0.wild-15
 
-# ShortShotPro1 4.6
+Custom firmware for the original **Fujifilm X-Pro 1**, for firmware **3.82** only. It adds film looks, recipes, focus aids, configurable buttons and a new shooting display.
 
-Custom firmware for the original **Fujifilm X-Pro 1**, for firmware **3.82** only. It starts from an SD card. Nothing is flashed: take the card and the battery out, and the camera starts with its normal firmware.
+- **It starts from an SD card. Nothing is flashed.** Take the card and the battery out, and the camera starts with its normal firmware.
+- **It is an experimental test version.** Run it from the SD card only; do not flash it.
+- **Download:** [release v5.0-wild.15](https://github.com/Nick502502/ShortShotPro1/releases/tag/v5.0-wild.15). You build the card yourself, from your own copy of Fujifilm's official update file.
+- **How to use it:** [MANUAL.md](MANUAL.md).
 
-> **Warning: this is barely tested on real cameras.** One tester reports that an earlier preview build of 4.4 starts and takes normal photos on a real X-Pro 1. Nothing else has been reported from a real camera: not the recipes, Grain, Halation, panorama or movies, and we do not know which lens was used. **This release has not run on a real camera yet**, and everything new in 4.5 and 4.6 has only been tried in an emulator. This exact card has not been through a complete round of our own tests either: see "Testing" below. The code has full access to the camera. It could freeze it, spoil photos or settings, or do worse. Testing is entirely at your own risk. Run the test cards first and stop if one of them fails.
+> **Warning: wild-15 runs well on one real X-Pro 1 (the maintainer's). That is one camera and one evening.** The long test round in the emulator is still running. An older build, wild-12, gave problems on another tester's camera: see below. The code has full access to the camera. It could freeze it, drain the battery, spoil photos or settings, or do worse. Testing is entirely at your own risk.
 
-## Features
+**Do you use wild-13 or wild-14?** There, Reset in the Set-up menu freezes the camera when one of our own film simulations is selected. wild-15 fixes that.
 
-### Film looks
-- **Classic Chrome** as an eleventh film simulation: in the shooting menu, the Q menu, film simulation bracketing and RAW CONVERSION.
-- **Six more film simulations**: Classic Neg., Nostalgic Neg., Eterna, Bleach Bypass, Reala Ace and Acros (also +Ye, +R, +G). These are **approximations based on measurements, not copies of Fujifilm's**. By our own calculation Eterna and Bleach Bypass come closest; Classic Neg. is the weakest. Acros has no built-in grain.
-- **NOISE REDUCTION Off**, one step below -2.
-- **Halation** and **Grain**: Off, Weak or Strong. Both work in RAW CONVERSION and on normal JPEG photos in P, S, A and M, also with a manual lens on an adapter without contacts.
+## New in wild-15, compared with wild-14
 
-### Recipes
-- 15 built-in recipes, up to 64 on the card.
-- A recipe can set film simulation, Grain, Halation, dynamic range, ISO, white balance with shift, color temperature, color, sharpness, highlight tone, shadow tone and noise reduction.
-- Create, edit, rename, copy and delete recipes on the camera. New recipe is the second line of the list.
-- "Keep" leaves a setting as it is on the camera.
-- Open them from the shooting menu, the Q menu, the page Extra or the Fn button.
-- A backup copy of your recipes is kept on the card.
-- CUSTOM 1-7 no longer shows in the menu, but it is not erased. It is back when you start without the card.
+**Buttons and dial**
 
-### Image sizes
-- **L 4:3** (4352 x 3264).
-- **L XPan**, 65:24 (4896 x 1808).
-- For JPEG. A RAF always keeps the full frame.
-- **View in black & white**: the live view is black and white on the LCD and in the electronic viewfinder, while the photo, the RAF and playback stay in color. Not in Movie and Panorama.
-- **4:3 preview**: the live view fills the whole LCD at every image size, with lines or arrows that show where the photo ends.
+- **Shutter speed with the command dial**, in 1/3 stops, in S and M. The range is the one left and right had before. Pressing the dial is still the magnifier.
+- **Left and right are now two separate function buttons** (Selector left and Selector right in FUNCTION (Fn) SETTING), with the same choices as Fn. **Both start at Off.** Choose Shutter speed to get the old behaviour back.
+- **Playback: zoom with the command dial**, right to zoom in, left to zoom out. Browsing is now on left and right only.
 
-### Manual focus and manual lenses
-- **Red focus peaking** on the LCD and in the electronic viewfinder, as White low, White high, Red low or Red high.
-- **Optical viewfinder**: hold the command dial to see the magnifier for as long as you hold it. A contrast bar under the AF frame turns green when you are back at the sharpest point.
-- **Lens corrections without contacts**: distortion, color shading and peripheral illumination also work at Lens 5 and Lens 6 with an adapter without contacts.
+**Shooting display**
 
-### Controls
-- **Exposure compensation in M with AUTO ISO**: the dial shifts only the ISO.
-- **MACRO button as an extra Fn button**, with 16 choices.
+- The shutter speed is always shown, also when the camera chooses it, not only on a half press.
+- AUTO ISO shows its upper limit, for example **ISO A3200**. A half press shows the ISO the camera picked.
+- DISP. CUSTOM SETTING is split by view: Standard view, Custom view and Optical finder, each with only its own lines.
+- STANDARD: **Text size** (Large, Medium, Small) for the bar at the bottom. It starts at Medium, slightly smaller than in wild-14. The MF sign is gone from this view.
+- The battery icon stays visible during a half press.
+- Focus aid is now only in the optical viewfinder. It starts at Off, also when you come from wild-14.
 
-### Screen and menus
-- Thin, dark menu style in all 35 menu languages.
-- New icons in the menus, Q menu, playback, shooting displays and viewfinders.
-- New look for the STANDARD display.
-- New CUSTOM shooting display with histogram, on the LCD and in the electronic viewfinder. You choose what it shows in DISP. CUSTOM SETTING.
-- New menu page **Extra** for everything this firmware adds.
+**Fixed**
 
-### Safety
-- Checks for firmware 3.82 at start. With any other version it changes nothing.
-- Checks its own files. If the style file is missing or damaged, you get the normal Fujifilm menus.
-- FORMAT in the camera keeps this firmware, your recipes and settings on the card (cards of 4 to 32 GB).
-- Fix for a timing bug that can freeze firmware 3.82 on a half press in the emulator. Not yet confirmed on a real camera. With a screen on the HDMI output we could not trigger it in normal use; the fix covers that case too, as a precaution.
+- **Reset in the Set-up menu froze the camera** (black screen, battery out) when one of our own film simulations, or a recipe with one, was selected. This was in wild-13 and wild-14.
+- Reset now also resets our own display settings. Your list of recipes stays.
+- The bar at the bottom turned solid black with the electronic level on while the image runs behind the bar.
+- A half press now closes the magnifier when SHOOT WITHOUT LENS is OFF. The camera still takes no photo then, as in 3.82.
 
-## New in 4.6 (since 4.5)
-- View in black & white, on the page Extra.
-- New recipe is now the second line of the recipe list, right below Off. It was at the very bottom.
-- Peaking color and strength are one line on the page Extra. Your earlier choice is kept.
-- Less computing for the same result: in the emulator, Halation takes about 46% fewer instructions and red peaking about 14% fewer per search. The photos we compared were identical to those of 4.5, byte for byte. Grain, menus and the normal live view did not get lighter. The gain on a real camera is unknown.
-- Fixed: in 4.5, choosing Peaking color, Peaking strength or 4:3 preview on the page Extra also wrote to a setting that belongs to the camera itself. With Peaking strength and 4:3 preview this changed one byte in the RAF in the emulator; the JPEG stayed the same. We do not know what those settings do on a real camera. **Please use 4.6 instead of 4.5.**
+## What 5.0.wild can do
 
-## New in 4.5 (since 4.4)
-- Six more film simulations, as approximations.
-- NOISE REDUCTION Off.
-- Red focus peaking.
-- Magnifier while you hold the dial, and a contrast bar, in the optical viewfinder.
-- 4:3 preview on the LCD.
-- Exposure compensation in M with AUTO ISO.
-- MACRO button as an extra Fn button. The macro strip now opens when you **release** the button.
-- Lens corrections at Lens 5 and 6 without contacts.
-- FORMAT keeps the firmware on the card.
-- Fixed: with L 4:3 and the focus switch on M, the AF frame on the LCD was too high.
+- **Film simulations:** Classic Chrome, Classic Neg., Nostalgic Neg., Eterna, Bleach Bypass, Reala Ace and Acros. Approximations based on measurements, not copies of Fujifilm's.
+- **Recipes:** up to 64 on the card; make, edit, rename, copy and delete them on the camera.
+- **Halation and Grain** in RAW CONVERSION and on normal photos, **NOISE REDUCTION Off**.
+- **Manual focus:** red peaking, FOCUS CHECK on a button, a magnifier for the optical viewfinder while you hold the command dial, and a focus aid there.
+- **Lenses without contacts:** bright frame for a chosen distance, and lens corrections for Lens 5 and 6.
+- **Image sizes** L 4:3 and L XPan, a 4:3 preview, and a black and white live view with a color photo.
+- **Exposure compensation in M with AUTO ISO.**
+- **Shooting display:** a simple STANDARD view, and a CUSTOM view you arrange on the camera.
+- **Redrawn menus, icons and shooting screens:** MENU, the Q menu, playback and the shooting displays are drawn by our own code. Lists open and close at once, and quick presses are no longer lost.
+- PLAY right after a photo, or while Halation or Grain is being computed, is remembered. Pressing another button, or 30 seconds, cancels it.
+- FORMAT can keep ShortShotPro1 on the card.
+- If `SHOTPRO/WILD.BIN` is missing or damaged, the camera starts its normal 3.82, with an orange light and WILD NOT READ above the menu.
 
-## Known limitations
-- X-Pro 1 with firmware 3.82 only.
-- Real speed, colours, autofocus and card behaviour have not been measured on a camera yet.
-- With Halation or Grain, a photo takes several seconds longer to save. Take the card out too early and you lose that photo.
-- Effects on photos do not work for RAW only, continuous shooting, bracketing, multiple exposure, panorama or movies.
-- 4:3 and XPan exist in size L only. With RAW only, photos stay 3:2.
-- FORMAT keeps this firmware only if the camera says "Erases photos, keeps mod". Whether a real camera starts from a card restored this way is not known yet. If the power fails during FORMAT, copy the files again on a computer.
-- `ffboot.bin` and `SHOTPRO/STIJL.BIN` belong together. Always replace both.
-- View in black & white: the emulator only shows that the image chip gets the same instruction as with MONOCHROME. The picture itself, and the moment around the shot, can only be judged on a camera. The optical viewfinder does not change.
-- Red peaking could flicker in bright light: we do not know the real speed. White is the original peaking. Movies and HDMI always use white, and there is no peaking inside the optical viewfinder.
-- With exposure compensation in M with AUTO ISO, the scale shows your correction and no longer the meter reading.
-- How the new films and NOISE REDUCTION Off look in a real photo is not known yet. EXIF says -2 for Off.
-- The page Extra is in English in every menu language.
-- One more speed-up, faster filling and copying of memory (`SNEL_GEHEUGEN` in the source), stays **switched off by default** in 4.6. The tests with it switched on were not finished.
+Removed on purpose: all menu languages except English, IMAGE SEARCH, playback by date, photobook assist, mark for upload, print order and the shop demo. They come back when you start without the card.
 
-## Testing
-1. Check that a photo from your camera says **Ver3.82** in its EXIF data. Any other version: stop.
-2. Run the test cards in order: start marker, read test, backup, memory test.
-3. Only then start 4.6.
-4. Report what you saw: camera, lens or adapter, card size, what you pressed, and a photo of the screen.
+## Reported from real cameras
 
-Emulator tests of this release: emulator only, never a real camera. There was **no complete round on this exact card**. Our list now has 371 test groups. On this exact card we ran the 234 groups that the changes could affect:
+- **wild-15 runs well** on the maintainer's X-Pro 1 (31 December 2026). Tried there: updating with the recipes kept, zooming and shutter speed with the command dial, the magnifier, left and right as buttons, ISO A3200, the electronic level with the bar, and DISP. CUSTOM SETTING.
+- **wild-13 and wild-14** ran on the same camera. The black bar and some other points fixed in wild-15 were found there.
+- **PLAY often did not respond** (wild-12, another camera). Since wild-13 a press of PLAY that would otherwise be lost is remembered. We do not know whether that solves what this tester saw.
+- **The curtain of the hybrid viewfinder got stuck halfway, and the battery ran empty** (wild-12, the same camera). We have not found the cause, and we do not know whether 5.0.wild or the camera itself is behind it.
+- **Test cards of 4.6** (start marker, backup, memory test) worked on a third X-Pro 1, with a 32 GB card. ShortShotPro1 itself was not tried on it yet.
 
-- 222 passed at once.
-- 12 failed at first. We found no fault in the card behind them: the cause was the test itself or the comparison, for example because New recipe is now in another place in the list. After we changed those tests, all 12 passed.
-- The other 137 groups were **not run on this card**. Among them are most tests of exposure compensation in M, the half-press freeze, the lens corrections and the magnifier in the optical viewfinder. We did not change those features on purpose in 4.6.
+Therefore:
 
-About the 12 that failed at first: for six we only corrected how the test finds its place in the menu, or which style file it swaps in. One test checks jumps to code in the style file: we added three new jumps to its list of allowed ones, after checking that they only run when that file is loaded. For the other five we changed what the test demands, in four ways:
+- Use a **full battery**, preferably a newer one.
+- **Take the battery out when you are done**, also when the camera is switched off.
+- If the battery drains faster than normal, or the viewfinder curtain hangs: switch off, battery out, card out, and tell us what you did just before.
 
-1. *Photos with View in black & white.* One hardware register (0x1001) can still hold the value of the previous image size for a moment, in the comparison photo taken with the option Off. We now accept that one value, there only. The JPEG and RAF still have to be identical.
-2. *Saved settings.* The test reads a range of setting numbers and compares them with the normal firmware. Six numbers in that range (0x16d to 0x172) are now ours, so those are skipped. The saved pages themselves are still compared byte for byte.
-3. *Comparison with a card without the style file.* That card has no line New recipe, so the lists differed by one place. We now compare with a full list of 64 recipes, where neither has that line.
-4. *Moving through the recipe list.* The test expected exactly places 1 to 7. It now expects at least seven different places.
+## Known problems
 
-With View in black & white on and off, the JPEG and RAF files were identical, byte for byte, with all 20 film simulations.
+- The reports about PLAY, the curtain and the battery above.
+- **The shutter speed that is always shown is an estimate.** Without lens contacts it was within 1/4 stop of the half-press value in the emulator. In very low light, or in bright light with an AF lens, it can be further off. The value on a half press is the right one. In the dark, shutter speed and aperture can be red in P and A without a half press.
+- **Lens with contacts but without an aperture ring:** the command dial sets the aperture there. Put Selector left and right on Shutter speed to change the shutter speed in 1/3 stops.
+- **MACRO held down while the selector is locked** (long press on MENU/OK) still opens the list of functions, or does what you put on that button. This has been so since 4.5.
+- Optical viewfinder: if you turn the command dial one click just before you press it, that click is taken back only when the magnifier closes, or not at all with the focus switch on S or C. A photo taken from the magnifier can then be 1/3 stop off. A half press within about 0.4 seconds after the magnifier opens there does not close it.
+- **Focus aid works only with the focus frame in the middle.** The camera always measures there in manual focus. It turns yellow with very busy or very bright subjects: then it cannot say anything. How well green matches real sharpness has not been measured on a camera. The magnifier decides.
+- In a long random button test in the emulator, with a lens with contacts, the viewfinder lever stopped responding in the electronic viewfinder. wild-14 does the same in that test. The cause is not known, and it has not been seen on a real camera.
+- Frame distance on Off also hides the frame for 16:9 and 1:1 in the optical viewfinder: it is the same frame.
+- The first press of MENU within about a second after DISP does not count. Normal 3.82 does the same.
+- Without contacts, CUSTOM shows no aperture and STANDARD shows F0.
+- After a photo with manual focus in the optical viewfinder (lens with contacts), the camera did not go to sleep in the emulator. Set the switch to off when you are done.
+- Movies: recording starts, but in the emulator it does not stop and there is no file. 4.6 does the same there, so this says nothing about a real camera. Playing movies and HDMI output were only checked piece by piece.
+- Panorama: only the screen was seen, no panorama was made. Multiple exposure, flash and direct printing over USB were not or only partly tried.
+- Rare messages and icons were only checked on an overview sheet, not each in its own screen. Old windows now have square corners and grey with orange.
+- PLAY pressed while playback is still closing does not count, as with 3.82.
+- CUSTOM 1-7 are kept, but no longer show in the menu (as in 4.6).
+- Cards of 16 and 32 GB have been seen working with an earlier start-up card on real cameras; larger ones only in the emulator.
+- If the camera hangs somewhere, we may have removed too much. Note the screen and the button.
 
-SHA-256 of the finished card, for comparison with your own build:
+## Tests of this version in the emulator
 
-```
-35f91ec67630222ce4db2dde3b36c86ca86d48b9dd6ef417094e3e8d411913e7  ffboot.bin
-7661dadc8211ccaaacf2d2de86c612ae8a1e396a784733abe81887785cb19c88  ffsys.bin
-e5d4b1ad6c3de5fe344a3e3c1e19f0d079f709fba92b6dee71bc8c047157a4cb  SHOTPRO/STIJL.BIN
-dddc9cf0160c797b413aca04135c408a5fdd841c0c3c659e85aad316bf2989de  SHOTPRO/RECEPTEN.BIN
-7d6f4d2fb29d01653798a454fc5fd96a94622d930b7a5a072fb7e78fd490497c  SHOTPRO/RECIPES.TXT
-```
+- 123 of 123 photos of the exposure test equal to 3.82.
+- Start with the start-up program of the camera itself, from the card, with normal 3.82 in the camera: no block of the firmware was written or erased in any test that counts this. 32 of the 33 screens of the short test are equal to the same version started from memory; the other one differs only in the color of two values, and only without light.
+- Shutter speed with the dial gives the same steps as left and right did in 3.82, in every position tested. Left and right as buttons do the same as Fn, for every choice.
+- Reset with each of our nine film choices selected: no freeze.
+- No line of the three setting pages changes anything outside its own view, and your choices are still there after switching off and after a cold start.
+- Zooming with the dial: every step the same as with the zoom buttons; random sequences without a freeze.
+- FORMAT, a full card, card taken out, damaged and missing files, bad blocks and card sizes, a half-copied update, and updating from wild-14 and back: all as intended.
 
-No Fujifilm firmware is included. You build the card from your own official FPUPDATE.DAT 3.82, and you may not share the finished card.
+The long round with random buttons is still running. Not possible to check in the emulator: a real panorama, stopping and playing movies, flash, the real curtain, and real sharpness.
 
----
+## What is not in this package
 
-## What is not in this repository
-
-- **No finished card and no firmware.** You build the cards on your own computer from your own copy of the official update file `FPUPDATE.DAT` for the X-Pro 1, version 3.82, from Fujifilm (38,274,200 bytes, SHA-256 `709e26f6dd77e922660010628fb20937b269be871b188b8810eb2cb4d5d33236`). The build checks this file and stops at anything else.
-- **No code from [rjcalow's project](https://github.com/rjcalow/Fujifilm-xpro1-CC-patch)**, although every card needs it: it holds the start-up from the SD card and the Classic Chrome values. It has no licence, so nothing of it is copied here. The build reads it from your own download. See [ORIGIN.md](ORIGIN.md).
-- The emulator and the tests are not included.
+- **No finished card and no firmware.** You build the card on your own computer from your own copy of the official update file `FPUPDATE.DAT` for the X-Pro 1, version 3.82, from Fujifilm (38,274,200 bytes, SHA-256 `709e26f6dd77e922660010628fb20937b269be871b188b8810eb2cb4d5d33236`). The build checks this file and stops at anything else.
+- **No code from [rjcalow's project](https://github.com/rjcalow/Fujifilm-xpro1-CC-patch)**, although the build needs it, for the Classic Chrome values among other things. It has no licence, so nothing of it is copied here. The build reads it from your own download.
+- No version to flash, no emulator, no tests. See [ORIGIN.md](ORIGIN.md) for where everything comes from.
 
 Everything in the folder `build/` contains firmware by Fujifilm. **Do not share it, and do not share a finished card.**
 
-## Building the cards
+## Building the card
 
-You need a Linux computer with Python 3.10 or newer, git and 7-Zip (the command `7z`; on Debian and Ubuntu: `sudo apt install 7zip git python3-venv`). You do **not** need Rust if you use the zip file of the release. Windows (with WSL) and macOS have not been tried. Use a folder without spaces in its path. About 1 GB of disk space.
+You need a Linux computer with Python 3.10 or newer, git and 7-Zip (the command `7z`; on Debian and Ubuntu: `sudo apt install 7zip git python3-venv`). You do not need Rust. Windows (with WSL) has not been tried, and neither has macOS for 5.0.wild. (One tester built 4.6 on a Mac with Apple Silicon; the Python package `keystone-engine` needed the library from `brew install keystone` there.) Use a folder without spaces in its path. About 1 GB of disk space.
 
-1. Download `ShortShotPro1-4.6.zip` from the release, not "Source code", and unpack it.
+1. Download `ShortShotPro1-5.0-wild.15.zip` from the [release](https://github.com/Nick502502/ShortShotPro1/releases/tag/v5.0-wild.15), not "Source code", and unpack it.
 2. In that folder:
 
 ```sh
 python3 -m venv venv
 venv/bin/pip install -r requirements.txt
-
 git clone -c core.autocrlf=false https://github.com/rjcalow/Fujifilm-xpro1-CC-patch rjcalow
 git -C rjcalow checkout db4dec14369eb32772311e0df8b06d079bfdf745
 
 ./build.sh --firmware /path/to/FPUPDATE.DAT --rjcalow rjcalow --python venv/bin/python
 ```
 
-3. Look at the last lines. Every card must say **IDENTICAL to the tested card**. The result is in `build/cards`:
+3. The last lines must say **IDENTICAL to the tested card**. The card is in `build/card`.
 
-| Folder | Card |
-|---|---|
-| `1-start-marker` | only shows that starting from the card works |
-| `2-read-test` | lets a computer read the camera over USB, nothing else |
-| `3-backup` | copies the internal memory of the camera to the SD card |
-| `4-memory-test` | checks that the memory we use is really free |
-| `ShortShotPro1` | the firmware itself |
+- **SAME CODE as the tested card**: also good. Your 7-Zip is another version and packed two files a little differently.
+- **NOT the tested card**: the build removes it. Please report the lines you see.
 
-- **SAME CODE as the tested card**: also good. Your 7-Zip is another version and packed the file a little differently.
-- **NOT the tested card**: do not use it. Report it.
-
-"Tested card" means the card we made and ran in the emulator. It does not mean that every test ran on it: see "Emulator tests of this release" above.
+The build first makes 4.6, and then 5.0.wild from it. "Tested card" means the card we ran in the emulator; the same version runs on the maintainer's camera.
 
 Then read [MANUAL.md](MANUAL.md), from the beginning.
 
-SHA-256 of the test cards:
+SHA-256 of the finished card:
 
 ```
-e7af6d5a2e4bef1bd7ad4fb018a650a8b87521edd40624ddeba7cfac660ec8c4  1-start-marker/ffboot.bin
-79118fee084ce0abf5561a99a48d2709898c9272a2d66a80bde07f790b6fab6f  2-read-test/ffboot.bin
-cebd12f36eb9f3e89511e8b9c875e84a252ad5ef9a306016a117edbe6cfee092  3-backup/ffboot.bin
-2ef82ddcfd5321e6dfbf01a07b97618621da6d93c725e539225100856f9320c3  4-memory-test/ffboot.bin
+9f28b2976275d42991b1423155176d280749ad1e65dc5ebc2819803434be78f6  ffboot.bin
+7661dadc8211ccaaacf2d2de86c612ae8a1e396a784733abe81887785cb19c88  ffsys.bin
+975dae9236632dd0f6235e6dece3c64ca1846d07d768b4e382563cee1ee59653  SHOTPRO/WILD.BIN
+dddc9cf0160c797b413aca04135c408a5fdd841c0c3c659e85aad316bf2989de  SHOTPRO/RECEPTEN.BIN
+7d6f4d2fb29d01653798a454fc5fd96a94622d930b7a5a072fb7e78fd490497c  SHOTPRO/RECIPES.TXT
 ```
 
-### Compiling everything yourself
+### Compiling yourself
 
-The folder `prebuilt/` in the zip file holds the compiled form of our own Rust code. Pieces of 8 bytes or more that also occur in Fujifilm's firmware were cut out; the build puts them back from your own `FPUPDATE.DAT` and checks the result. To compile it yourself instead, install [Rust](https://rustup.rs) and add `--from-source`:
-
-```sh
-rustup toolchain install nightly-2026-10-10 --profile minimal --target armv7r-none-eabi
-./build.sh --firmware /path/to/FPUPDATE.DAT --rjcalow rjcalow --python venv/bin/python --from-source
-```
-
-This gives the same cards, byte for byte.
-
-### Options
-
-- `--recipes FILE`: your own recipes instead of `bron/RECIPES.TXT`. The result can then not be compared with the tested card.
-- `--variant v4rand`: 4:3 with black borders on the display, for if 4:3 does not look right. Tested less.
-- `--only testcards` or `--only ShortShotPro1`.
-
-The source has more switches, such as `SNEL_GEHEUGEN` (faster filling and copying of memory, **off by default** in 4.6). `build.sh` ignores them if you set them yourself, so that everybody gets the tested card.
+With `--from-source` the Rust code of 4.6 is compiled on your computer instead of taken from `prebuilt/`. Install [Rust](https://rustup.rs) and run `rustup toolchain install nightly-2026-10-10 --profile minimal --target armv7r-none-eabi` first. The source of the new parts of 5.0.wild is in `wild/src`, with the commands to compile it; the build itself uses the compiled bytes in `wild/parts`.
 
 ## Folders
 
-Comments and most names in the code are in Dutch.
+`wild/` is everything new in 5.0.wild: `build.py` makes the card, `recipe.json` lists for every changed piece where it comes from, `parts/` holds our own bytes, `src/` their source. The other folders are 4.6. Comments and most names in the code are in Dutch.
 
-| Folder | Contents |
+## Older versions
+
+| Version | State |
 |---|---|
-| `crate/`, `bv/`, `ef/`, `foto/`, `formaat/`, `gedeeld/` | code that runs on the camera (Rust): recipes, extra films and the MACRO button; image sizes and 4:3 preview; Halation and Grain; effects on photos and peaking; FORMAT; shared parts |
-| `stijl/` | menu style: code, letters, icons and the scripts that turn them into one file |
-| `bron/`, `py/` | the recipes and the program that converts them |
-| `onze/` | puts everything on one card, on top of rjcalow's project |
-| `testcards/` | the backup card and the memory test, and the programs for the computer |
-| `tools/` | reads your firmware file, checks the result |
+| [5.0.wild-14](https://github.com/Nick502502/ShortShotPro1/releases/tag/v5.0-wild.14), [5.0.wild-13](https://github.com/Nick502502/ShortShotPro1/releases/tag/v5.0-wild.13) | replaced by wild-15. Reset can freeze the camera, see the top of this page |
+| [4.6](https://github.com/Nick502502/ShortShotPro1/releases/tag/v4.6), [4.5](https://github.com/Nick502502/ShortShotPro1/releases/tag/v4.5), [4.4](https://github.com/Nick502502/ShortShotPro1/releases/tag/v4.4) | deprecated: no longer developed or fixed. The source of 4.6, with its test cards, is under the tag [v4.6](https://github.com/Nick502502/ShortShotPro1/tree/v4.6) |
 
 ## Licence
 

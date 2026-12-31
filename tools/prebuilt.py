@@ -11,7 +11,7 @@ import hashlib, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV = ('MAPNAAM', 'RECEPT_BASIS', 'FOTO_BASIS', 'CARGO_PROFILE_RELEASE_OPT_LEVEL', 'INFO_GAP', 'FORMAAT_BASIS', 'FFSYS_SOM')
-CODE = ('crate', 'bv', 'ef', 'foto', 'formaat', 'gedeeld', 'stijl/crate', 'stijl/keten/starter', 'testcards')
+CODE = ('crate', 'bv', 'ef', 'foto', 'formaat', 'gedeeld', 'stijl/crate', 'stijl/keten/starter')
 
 
 def key(args):

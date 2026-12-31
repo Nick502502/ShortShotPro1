@@ -1,0 +1,74 @@
+[
+ {
+  "naam": "actief recept uit (de lijst zelf blijft)",
+  "schakelaar": "recept",
+  "soort": "voor",
+  "adres": "0x8ce928"
+ },
+ {
+  "naam": "Halation",
+  "schakelaar": "extra",
+  "soort": "nummer",
+  "adres": "0x16d"
+ },
+ {
+  "naam": "Grain",
+  "schakelaar": "extra",
+  "soort": "nummer",
+  "adres": "0x16e"
+ },
+ {
+  "naam": "Effects on photos",
+  "schakelaar": "extra",
+  "soort": "nummer",
+  "adres": "0x16f"
+ },
+ {
+  "naam": "Peaking: kleur (de sterkte is 0x111 van 3.82 zelf)",
+  "schakelaar": "extra",
+  "soort": "nummer",
+  "adres": "0x170"
+ },
+ {
+  "naam": "View in black & white",
+  "schakelaar": "extra",
+  "soort": "nummer",
+  "adres": "0x171"
+ },
+ {
+  "naam": "4:3 preview",
+  "schakelaar": "extra",
+  "soort": "nummer",
+  "adres": "0x172"
+ },
+ {
+  "naam": "Image size L 4:3 en L XPan",
+  "schakelaar": "maat",
+  "soort": "woord",
+  "adres": "0x8e0c08",
+  "waarde": 0
+ },
+ {
+  "naam": "instellijst van STANDARD, CUSTOM en OVF: merk",
+  "schakelaar": "scherm",
+  "soort": "blok",
+  "adres": "0xb0",
+  "waarde": 0
+ },
+ {
+  "naam": "instellijst: alle keuzes (ook Text size, Focus aid en OVF frame distance; custom14/15 geeft ze zelf door aan ovf14)",
+  "schakelaar": "scherm",
+  "soort": "blok",
+  "adres": "0xb4",
+  "waarde": 0
+ },
+ {
+  "naam": "knop15: keuze van pijl links en rechts",
+  "schakelaar": "knoppen",
+  "soort": "blok",
+  "adres": "0xac",
+  "waarde": 0,
+  "eigen": 1,
+  "als_code": "0x8ec800"
+ }
+]
