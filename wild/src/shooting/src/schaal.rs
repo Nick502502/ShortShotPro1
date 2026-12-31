@@ -27,6 +27,11 @@ pub unsafe extern "C" fn schaal(s: u32) {
     if sch(0x12af800) == 1 || sch(0x12af7f8) == 1 || sch(0x12af808) == 1 { return; }
     w32(0x12af1c8, 0); rand(false); let opt = optisch();
     let toon = if meet { true } else { matches!(st, PANORAMA..=A | FILM) };
+    if crate::keus::nieuwe_balk() {          // STANDARD: de belichting als getal links in de balk; de schaal enkel als Standard: scale aan staat
+        let buiten = meet && r16(meting(0xfe)) & 4 != 0; let ev = if meet { gemeten } else { correctie };
+        if toon { crate::indeling::std_ev(if buiten { None } else { Some(ev) }, meet && ev.abs() >= 6); }
+        if !crate::keus::aan(crate::keus::S_SCHAAL) { w32(0x12af1c8, 0); laag(0xf); laag(vorige); return; }
+    }
     if toon {
         w32(0x12af1c8, 1); pen_bewaar(); laag(0xe);
         let handmatig = meet || st == PANORAMA && inst(8) == 3; let ev = if handmatig { gemeten } else { correctie };
@@ -46,6 +51,10 @@ pub unsafe extern "C" fn schaal(s: u32) {
 unsafe fn plek(e: u32) -> (i32, i32) { let p = (0x142d95c + 48 * e + 12) as *const i16; (*p as i32, *p.add(1) as i32) }
 /// ev in derden. STANDARD: rechtop links, 8 punten per derde. CUSTOM: plat, 20 punten per derde, met het getal in cijfers rechts.
 unsafe fn wijzer(ev: i32, opt: bool) {
+    if crate::keus::nieuw() {
+        use crate::keus::*; if aan(EV) { crate::indeling::ev_getal(ev, teller, BEELD_EV[1] as u32, BEELD_EV[2] as u32, BEELD_EV[3] as u32); }
+        match keus(SCHAAL) { 1 => beeld(300 + 20 * ev, crate::indeling::schaal_y(), eigen(0x521)), 2 => beeld(1, 288 - 8 * ev, crate::indeling::RECHTE_WIJZER), _ => {} } return;
+    }
     let n = if opt { 0x687 } else if strook() { eigen(0x521) } else { 0x521 };
     if !custom() { beeld(1, 288 - 8 * ev, n); return; }
     let a = ev.unsigned_abs(); let b = |i: usize| BEELD_EV[i] as u32;

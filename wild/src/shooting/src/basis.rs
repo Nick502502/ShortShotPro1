@@ -59,5 +59,5 @@ pub fn eigen(n: u32) -> u32 { for p in &PAREN { if p[0] as u32 == n { return p[1
 /// Adressen van onze andere modules (verhoudingen, 4:3 preview, films). Als losse woorden, zodat module start ze kan verhuizen.
 #[no_mangle]
 #[link_section = ".ingang.adressen"]
-static ANDERE: [u32; 3] = [0x1b000, 0x1b380, 0x35040];
+static ANDERE: [u32; 3] = [0x8e0c00, 0x8e0f80, 0x8cd340];
 pub unsafe fn ander(i: usize) -> u32 { read_volatile((core::ptr::addr_of!(ANDERE) as *const u32).add(i)) }

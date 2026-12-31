@@ -5,6 +5,8 @@ use crate::{boven::*, klein::*, lijnen::*, onderbalk::*, onderdeel::onderdeel, s
 macro_rules! roep { ($a:expr $(, $x:expr)*) => { camera!($a, fn(u32, u32))(roep!(@a $($x),*), roep!(@b $($x),*)) }; (@a) => { 0 }; (@a $x:expr $(, $r:expr)*) => { $x }; (@b) => { 0 }; (@b $x:expr) => { 0 }; (@b $x:expr, $y:expr) => { $y } }
 const GEZICHTEN: usize = 0x1462b7c;
 const ZOEKERKADER: usize = 0x1461bd0; const TIP: usize = 0x14562c8; const BATTERIJ: usize = 0x14533d4; const KLOK: usize = 0x1464a4c;
+/// wit (oneindig) en blauw (2 m) lichtkader van de optische zoeker, en de hoekjes als het kader buiten beeld valt; Off (7) in de rij "OVF frame distance" = niets daarvan 
+unsafe fn lichtkader(s: u32) { if !(crate::keus::ovf_er() && crate::keus::keus(crate::keus::O_AFSTAND) == 7) { roep!(ZOEKERKADER, s); } }
 /// eenmalige opdracht van de bediening: `vlag` staat op 1 en geen van de andere is bezet
 unsafe fn eenmaal(vlag: u32, vrij: &[u32], f: usize) { if sch(vlag) == 1 && vrij.iter().all(|a| sch(*a) == 0) { core::mem::transmute::<usize, unsafe extern "C" fn()>(f)(); w32(vlag, 0); } }
 unsafe fn batterij() { let v = r32(0x12af19c); if sch(0x12af264) == 1 || optisch() { return; } laag(0xf); roep!(BATTERIJ); laag(v); }
@@ -23,7 +25,7 @@ pub unsafe extern "C" fn opnamescherm(s: u32) {
         bezig(); uitleg_custom(s); info_vlakken(s); stand_beeld(s); rij_boven(s); panorama_maat(s); panorama_richting(s); teller_en_film(s); bereik(s); preview_aan(); meters(s); panorama_uitleg(s); roep!(0x14624c0, s);
         datum(s); bewogen(); batterij(); merk_824(); geen_kaart(); roep!(GEZICHTEN, s); hulplijnen(); kaders(s, sch(0x12af87c)); zelfontspanner_balk(); merk_4a1(s); scherpstelwijze(s); waarschuwingen(s);
         if sch(0x12af850) == 1 { histogram(s); }
-        waterpas(s); roep!(ZOEKERKADER, s); afstand(s); hulp_melding(); merk_36a();
+        waterpas(s); lichtkader(s); afstand(s); hulp_melding(); merk_36a();
     }
     if optisch() { vlak(0, 0x1c2, 0x280, 0x1e, 0x11, 0, 0xff); }
     roep!(TIP); w32(0x12af790, 0x11b); laag(v);
@@ -38,7 +40,7 @@ pub unsafe extern "C" fn half_ingedrukt() {
     hulplijnen(); kaders(s, 1);
     if hist == 1 && st != 1 && inst(0x1a4) == 0 { histogram(s); }
     if matches!(st, 0x19 | 0x1a) { roep!(0x1460f34, s); }
-    roep!(0x1485d4c); waterpas(s); roep!(ZOEKERKADER, s); afstand(s); if inf { merk_36a(); }
+    roep!(0x1485d4c); waterpas(s); lichtkader(s); afstand(s); if inf { merk_36a(); }
     laag(v);
 }
 /// tijdens het zoeken van de scherpte (scherm 0x21)

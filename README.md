@@ -1,15 +1,16 @@
-# ShortShotPro1 5.0.wild-13
+# ShortShotPro1 5.0.wild-14
 
 **Experimental** custom firmware for the original **Fujifilm X-Pro 1**, for firmware **3.82** only. It starts from an SD card. **Run it from the SD card only. Do not flash it.** It does not write to the firmware in your camera.
 
-This is a test version next to release v4.6 of this project, not a replacement for it. If you want the version that changes the least, use 4.6.
+5.0.wild replaces the 4.x versions of this project, which are no longer developed or fixed. It is still a test version.
 
-> **Warning: wild-13 has only been tested in an emulator. It has never run on a real camera.** One tester started an earlier build, wild-12, on a real X-Pro 1, and reported problems: see below. The code has full access to the camera. It could freeze it, drain the battery, spoil photos or settings, or do worse. Testing is entirely at your own risk.
+> **Warning: wild-14 has only been tested in an emulator. It has not run on a real camera yet.** The version before it, wild-13, ran well on one real X-Pro 1, the maintainer's own. That is one camera and one day. An older build, wild-12, gave problems on another tester's camera: see below. The code has full access to the camera. It could freeze it, drain the battery, spoil photos or settings, or do worse. Testing is entirely at your own risk.
 
-## Reported from a real camera, not solved
+## Reported from real cameras
 
-- **PLAY often did not respond** (wild-12). wild-13 remembers a press of PLAY that would otherwise be lost, and opens playback as soon as it can. This works in the emulator. We do not know whether it solves what the tester saw.
-- **The curtain of the hybrid viewfinder got stuck halfway, and the battery ran empty.** We have not found the cause, and we do not know whether 5.0.wild or the camera itself is behind it.
+- **wild-13 ran well** on the maintainer's X-Pro 1 (31 December 2026). It was not checked point by point.
+- **PLAY often did not respond** (wild-12, another camera). Since wild-13 a press of PLAY that would otherwise be lost is remembered, and playback opens as soon as it can. We do not know whether that solves what this tester saw.
+- **The curtain of the hybrid viewfinder got stuck halfway, and the battery ran empty** (wild-12, the same camera). We have not found the cause, and we do not know whether 5.0.wild or the camera itself is behind it.
 
 Therefore:
 
@@ -17,11 +18,23 @@ Therefore:
 - **Take the battery out when you are done**, also when the camera is switched off.
 - If the battery drains faster than normal, or the viewfinder curtain hangs: switch off, battery out, card out, and tell us what you did just before.
 
-## What is different from 4.6
+## New in wild-14, compared with wild-13
 
-Everything of 4.6 is in it: film looks, recipes, image sizes, peaking, menu style. See release v4.6 for that list. New:
+- **STANDARD** has a new, simpler bar at the bottom: exposure value, shutter speed, aperture, ISO and battery. The letter P/A/S/M, the distance scale and the exposure scale are gone from this view. Electronic level, battery and exposure scale can each be switched on or off.
+- **CUSTOM can be arranged on the camera itself**, in DISP. CUSTOM SETTING, EVF/LCD: 34 lines, three layouts and Reset custom. The dark strip at the top is gone.
+- New letters (Lato) in the live view, and a new battery icon.
+- **Focus aid** for manual focus: a small bar under the focus frame, in the optical viewfinder, the electronic viewfinder and on the LCD. It fills up as the contrast rises and turns green when you are back at the sharpest point. Also with lenses without contacts. **Green is a hint, not a guarantee**: the magnifier decides.
+- **OVF frame distance:** the bright frame for a chosen distance, 1 m to infinity (lens without contacts), or no bright frames at all.
+- Holding the command dial for the magnifier now always ends when you let go. It also works after you moved the focus frame; in wild-13 it did nothing then.
+- Without lens contacts, the brightness of the display in the optical viewfinder now follows the light.
 
-- MENU, the Q menu, playback and the shooting displays are drawn by our own code. They should look the same. Lists open and close at once instead of sliding, and quick presses are no longer lost.
+How to use all this is in [MANUAL.md](MANUAL.md).
+
+## What 5.0.wild adds to 4.6
+
+Everything of 4.6 is in it: film looks, recipes, image sizes, peaking, menu style. The text of release v4.6 has that list. Besides the points above:
+
+- MENU, the Q menu, playback and the shooting displays are drawn by our own code. Lists open and close at once instead of sliding, and quick presses are no longer lost.
 - **FOCUS CHECK on a button:** hold Fn, down or MACRO for 1.5 seconds and choose FOCUS CHECK. It works with the focus switch on M: the button turns the magnifier on and off, the command dial switches between 3x and 10x.
 - A photo with Halation or Grain uses both processor cores.
 - Less computing for divisions, copying and filling memory, light metering and the histogram. Counted in the emulator; how much time it saves on a camera is not known.
@@ -33,7 +46,13 @@ Removed on purpose: all menu languages except English, IMAGE SEARCH, playback by
 
 ## Known problems
 
-- Everything in "Reported from a real camera" above.
+- The reports about PLAY, the curtain and the battery above.
+- **Focus aid works only with the focus frame in the middle.** The camera always measures there in manual focus. With the frame elsewhere there is no bar. It turns yellow with very busy or very bright subjects: then it cannot say anything. How well green matches real sharpness has not been measured on a camera.
+- RESET in the camera menu does not reset our own lines in DISP. CUSTOM SETTING. Use Reset custom for the CUSTOM view, and set the lines Standard, OVF frame distance and Focus aid yourself.
+- OVF frame distance on Off also hides the frame for 16:9 and 1:1 in the optical viewfinder: it is the same frame.
+- The first press of MENU within about a second after DISP does not count. Normal 3.82 does the same.
+- Without contacts, CUSTOM shows no aperture and STANDARD shows F0.
+- After a photo with manual focus in the optical viewfinder (lens with contacts), the camera did not go to sleep in the emulator. Set the switch to off when you are done.
 - Movies: recording starts, but in the emulator it does not stop and there is no file. 4.6 does the same there, so this says nothing about a real camera. Playing movies and HDMI output were only checked piece by piece.
 - Panorama: only the screen was seen, no panorama was made. Multiple exposure was not tried in the emulator either.
 - Rare messages and icons were only checked on an overview sheet, not each in its own screen. Old windows now have square corners and grey with orange.
@@ -47,11 +66,14 @@ Removed on purpose: all menu languages except English, IMAGE SEARCH, playback by
 ## Tests of this version (emulator only)
 
 - Start with the start-up program of the camera itself, from the card, with normal 3.82 in the camera: all 33 screens of the short test are equal to the same version started from memory, and no block of the firmware was written or erased in any test.
-- 123 of 123 photos of the exposure test equal to 3.82.
-- PLAY pressed at many moments after a photo, without effects, with Grain and with Halation plus Grain: it opened every time.
+- 123 of 123 photos of the exposure test equal to 3.82; 10 photos in P, S, A and M equal to wild-13.
+- Every line of the new setting page: the choice is shown, used, and still there after switching off and after a cold start.
+- Magnifier, viewfinder curtain, half press, photos and sleep, with and without lens contacts, with random sequences of buttons: no freeze.
+- One hour of camera time next to wild-13: no freeze.
+- Focus aid: only with made-up series of measurements. In those it was green by mistake 3 to 6 times less often than a first version.
 - FORMAT, a full card, card taken out, damaged and missing files, bad blocks and card sizes from 4 to 64 GB: all as intended.
 
-This is a much shorter test than the one of 4.6.
+Not possible to check in the emulator: a real panorama, stopping and playing movies, flash, the real curtain, and real sharpness.
 
 ## What is not in this package
 
@@ -89,9 +111,9 @@ Then read [MANUAL.md](MANUAL.md), from the beginning.
 SHA-256 of the finished card:
 
 ```
-43942945b452aea50f71e4e23cbf140f744144dac732a840d09bb21cfa84f55a  ffboot.bin
+a17c068067ec6298373b0674e69131de03b3b1741b8101fe6313b54b6c9b4258  ffboot.bin
 7661dadc8211ccaaacf2d2de86c612ae8a1e396a784733abe81887785cb19c88  ffsys.bin
-c5b848ede9295cc154c039821fcf7f99c007d717d856c9261652e8bc5d3dd22a  SHOTPRO/WILD.BIN
+ca34e99505d53fff44c74a20df220f44dc31ed0b741f4207a874a8bd7e77bcc4  SHOTPRO/WILD.BIN
 dddc9cf0160c797b413aca04135c408a5fdd841c0c3c659e85aad316bf2989de  SHOTPRO/RECEPTEN.BIN
 7d6f4d2fb29d01653798a454fc5fd96a94622d930b7a5a072fb7e78fd490497c  SHOTPRO/RECIPES.TXT
 ```

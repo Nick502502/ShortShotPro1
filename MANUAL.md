@@ -1,6 +1,6 @@
 # Manual
 
-**Read the warnings in [README.md](README.md) first.** wild-13 has only been tested in an emulator. An earlier build, wild-12, started on one real X-Pro 1, but PLAY often did not respond, and the viewfinder curtain got stuck and the battery ran empty; that cause is unknown.
+**Read the warnings in [README.md](README.md) first.** wild-14 has only been tested in an emulator. The version before it, wild-13, ran well on one real X-Pro 1, the maintainer's own. On another camera, with the older wild-12, PLAY often did not respond, and the viewfinder curtain got stuck and the battery ran empty; that cause is unknown.
 
 **Stop at every result that is not described here**, and report it.
 
@@ -23,9 +23,9 @@
 ## Preparing
 
 1. **Check the firmware.** Take a JPG with the normal camera and run `python3 tools/photo_version.py PHOTO.JPG` on the original file. It must say **Ver3.82**. Any other version: stop.
-2. If you never used one of our cards on this camera, first do the four test cards of release v4.6, in order. They show that starting from the card works, make a backup, and test the memory.
+2. If you never used one of our cards on this camera, first do the four test cards, in order. They are only in the zip of release v4.6; that version is deprecated, but its test cards are still the ones to use. They show that starting from the card works, make a backup, and test the memory.
 3. Photograph every page of the menu, and CUSTOM 1 to 7, with your phone.
-4. Set QUICK START MODE to ON, POWER SAVE MODE to OFF, AUTO POWER OFF to OFF and FILM SIMULATION to PROVIA.
+4. Set QUICK START MODE to ON, POWER SAVE MODE to OFF, **AUTO POWER OFF to OFF** and FILM SIMULATION to PROVIA. On the maintainer's camera a test card stopped halfway with AUTO POWER OFF on; that may have been the reason.
 
 ## Making the card
 
@@ -34,13 +34,13 @@
 3. Eject the card, take it out and put it back in. Otherwise you check the computer's memory instead of the card.
 4. Check the copy: `python3 tools/check_card.py build/card /path/to/card`. It must say **THE CARD IS GOOD**.
 
-**Coming from 4.6?** Use another card, or copy your own `SHOTPRO/RECEPTEN.BIN` to the computer first and put it back afterwards. `check_card.py` then says that this file is different; that is fine.
+**Coming from an earlier version, 4.x or 5.0.wild?** Your recipes are in `SHOTPRO/RECEPTEN.BIN`. Keep them: copy that file to the computer first and put it back afterwards, or use another card. Replace `ffboot.bin` and `SHOTPRO/WILD.BIN` both. `check_card.py` then says that this file is different; that is fine.
 
 ## Starting
 
 1. Camera off. Take the battery out, wait ten seconds. Insert the card. Put the battery in.
 2. Hold **Fn** and at the same time press the **command dial** on the back (press it like a button, do not turn it).
-3. Switch the camera on and keep holding both until the green light burns or flickers.
+3. Switch the camera on and keep holding both until the green light burns or flickers. **Then let go of both at once.**
 
 | You see | It means |
 |---|---|
@@ -48,7 +48,7 @@
 | Orange for a second or two, then the normal camera; the menu says WILD NOT READ at the top | `SHOTPRO/WILD.BIN` is missing or damaged. Normal 3.82 is running. Copy the card again |
 | No light | The camera did not read the card. It starts normally or stays dark: battery out, wait ten seconds, and once more |
 
-**Black for a full minute?** Battery out, card out, wait ten seconds, battery in, switch on normally. Three times black: stop and report it.
+**Black for a full minute?** Battery out, card out, wait ten seconds, battery in, switch on normally. Still black? Format the card again on a computer, copy the files again and leave the battery out for a moment: that solved it once on a real camera. Three times black: stop and report it.
 
 **Which version is running?** Take a photo and run `photo_version.py` on it. Ver3.89 means one of our cards was running, Ver3.82 is the normal firmware. (The number 3.89 is only a marker, the same one as in 4.6.)
 
@@ -90,10 +90,26 @@ The sixth line of NOISE REDUCTION, below -2. In the Q menu: one click past -2. I
 ### Manual focus
 
 - **Red peaking:** focus switch on M, MF ASSIST on FOCUS PEAK HIGHLIGHT. On the page Extra, choose **Peaking**: White low, White high, Red low or Red high (starts as Red high). It works on the LCD and in the electronic viewfinder, disappears on a half press and never ends up in the photo. Movies and HDMI keep the white peaking. If red flickers in bright light, choose White and report it. With a lot of noise, high can mark parts that are not sharp: use low.
-- **Magnifier in the optical viewfinder:** hold the command dial. The electronic viewfinder shows the magnifier until you let go. A short press leaves it on, as before. A half press always takes you back. Holding the dial no longer switches MF ASSIST in the optical viewfinder.
-- **Contrast bar in the optical viewfinder:** with MF ASSIST on FOCUS PEAK HIGHLIGHT, a bar appears under the AF frame. Turn past the sharpest point and back: green means you are there again. The first time it stays white, because the camera does not know the highest point yet. A half press starts over. MF ASSIST on STANDARD: no bar. Treat it as a hint; the magnifier is the real check.
+- **Magnifier in the optical viewfinder:** hold the command dial. The electronic viewfinder shows the magnifier until you let go; then the optical viewfinder always comes back. A short press leaves it on, as before. A half press always takes you back. Each look moves the viewfinder curtain twice. If you hear or feel the curtain stick, stop: camera off, battery out. Holding the dial does not switch MF ASSIST in the optical viewfinder.
+- **Focus aid:** a small bar under the focus frame, in the optical viewfinder, the electronic viewfinder and on the LCD, in every view. It starts as On, works with every choice of MF ASSIST, and also with lenses without contacts.
+  1. Put the focus frame **in the middle**. The camera always measures there in manual focus; with the frame elsewhere there is no bar.
+  2. Turn the focus ring slowly. The bar fills up as the contrast rises.
+  3. Go past the sharpest point. A line at the right end means that the camera now knows that point.
+  4. Turn back until bar and frame are **green**.
+
+  Yellow means that the measurement is too full (very busy or very bright subject): then the bar says nothing. A half press starts over, and so does pointing at something else. **Green is a hint. At wide apertures, always check with the magnifier.** How often green is right has not been measured on a real camera. To switch it off: DISP. CUSTOM SETTING, EVF/LCD, Focus aid.
 
 ### Lenses without contacts
+
+**OVF frame distance** (DISP. CUSTOM SETTING, EVF/LCD) chooses the distance for which the bright frame in the optical viewfinder is right. Off also works with a Fujifilm lens; the distances do not, because then the camera moves the frame itself:
+
+| Choice | You see |
+|---|---|
+| Auto (at the start) | as in normal 3.82: a white frame for infinity and a blue one for 2 m |
+| 1 m, 1.5 m, 2 m, 3 m, 5 m, Infinity | one frame, for that distance. The focus frame moves along |
+| Off | no bright frames. This also hides the frame for 16:9 and 1:1 |
+
+The frame follows the focal length in MOUNT ADAPTOR SETTING. The brightness of the display in the optical viewfinder now follows the light, also without contacts.
 
 Set SHOOT WITHOUT LENS to ON. In MOUNT ADAPTOR SETTING, **Lens 5** and **Lens 6** now also offer Distortion correction, Color shading correction and Peripheral illumination correction, each lens with its own values. Lens 1 to 4 are as before. Not known yet: how strong each step is in a real photo. A metal adapter that touches the contacts may be seen differently; then the lines stay grey.
 
@@ -147,7 +163,33 @@ IMAGE SIZE has two more lines, **L 4:3** and **L XPan**. A RAF always keeps the 
 
 ### Shooting display
 
-Press DISP/BACK until you see CUSTOM. Choose what it shows in DISP. CUSTOM SETTING.
+DISP/BACK switches between the views.
+
+**STANDARD** shows one bar at the bottom: on the left the exposure as a number, then shutter speed, aperture, ISO and battery.
+
+- The number is your exposure compensation. In M with a fixed ISO it is how far the light meter is off; red means two stops or more, two dashes means outside the range of the meter. In B there is no number.
+- The letter P/A/S/M and the distance scale are gone from this view. Signs for panorama, movies and multiple exposure stay.
+- A battery that is almost empty always shows, in red.
+
+**CUSTOM** can be arranged on the camera: MENU/OK, fourth tab, DISP. CUSTOM SETTING, EVF/LCD. MENU/OK or right changes a line, left or DISP/BACK closes the page. Your choices stay after you switch off and after a cold start. They are stored in the camera with its other settings, not on the card.
+
+| Lines | Choices |
+|---|---|
+| Standard: level, Standard: battery, Standard: scale | Off, On. These three are about the STANDARD view. At the start: Off, On, Off |
+| Custom layout | Full, Info, Quiet. Own means that you changed something |
+| Shutter speed, Aperture, ISO, Exposure value, Shooting mode, Metering | Off, On |
+| Values place, Values size | Left or Centre, Large or Small |
+| Exposure scale | Off, Bottom, Left |
+| Film simulation, Image quality, White balance, Dynamic range, Image size, Frames remaining, Battery level | Off, On |
+| Frames and battery | Bottom, Top |
+| Histogram, Histogram place | Off, Small, Large; one of the four corners |
+| Framing guideline, Electronic level, MF scale, AF scale, MF sign, Flash, Drive and macro | Off, On |
+| AF frame | On, Half press (only while you half press; with Focus aid on it stays in manual focus) |
+| OVF frame distance | see "Lenses without contacts" |
+| Focus aid | see "Manual focus" |
+| Reset custom | puts the CUSTOM view back to Full. The Standard and optical viewfinder lines stay |
+
+RESET in the normal menu does not change these lines. The layout of CUSTOM in the optical viewfinder and in movies follows the normal list of the camera. MF scale is the distance scale; with a lens without contacts it has no pointer.
 
 ## Back to normal
 
@@ -166,4 +208,4 @@ Press DISP/BACK until you see CUSTOM. Choose what it shows in DISP. CUSTOM SETTI
 
 ## What to report
 
-Say that it is **5.0.wild-13**. Which step, lens or adapter (with or without contacts), brand and size of the SD card, how old and how full the battery was, what you pressed, what you saw, and a photo of the display. For photos: the original file. **Never send** the folder `build`, the files on the card, or a backup of your camera.
+Say that it is **5.0.wild-14**. Which step, lens or adapter (with or without contacts), brand and size of the SD card, how old and how full the battery was, what you pressed, what you saw, and a photo of the display. For photos: the original file. **Never send** the folder `build`, the files on the card, or a backup of your camera.

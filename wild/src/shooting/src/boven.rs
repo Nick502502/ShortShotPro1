@@ -15,16 +15,18 @@ const DRIVE: u32 = 0xc;
 /// donkere strook onderaan, balk bovenaan (CUSTOM) en het pictogram van de stand
 #[no_mangle]
 #[link_section = ".ingang"]
-pub unsafe extern "C" fn strook_met_stand(s: u32, n: u32) {
+pub unsafe extern "C" fn strook_met_stand(s: u32, n: u32) { strook_en_stand(s, n, false) }
+unsafe fn strook_en_stand(s: u32, n: u32, letter: bool) {
     let rechts = matches!(s, 0x1f | 0x20 | 0x24 | 0x26); let (inf, opt) = (info(), optisch());
     if !opt && !inf {
         laag(0x10); stijl(0x1a);
         if strook() {
-            if custom() && sch(0x12af868) | sch(0x12af858) | sch(0x12af844) | sch(0x12af86c) != 0 { beeld(0, 0, 674); }
+            if if crate::keus::nieuw() { false } else { custom() && sch(0x12af868) | sch(0x12af858) | sch(0x12af844) | sch(0x12af86c) != 0 } { beeld(0, 0, 674); }
             beeld_cel(1, 0x12, 2045);
         } else { beeld_cel(5, 0x13, 0x4a5); }
     }
     laag(0xf);
+    if letter && crate::onderdeel::zonder_letter() { return; }
     if !opt && (rechts || !inf) { onderdeel(0, 1, 0xff00_0087, 0, 0, 0, 0x52); }
     onderdeel(0, if rechts { 2 } else { 0 }, omzet(n), 0, 0, 0, TABEL);
 }
@@ -42,7 +44,7 @@ pub unsafe extern "C" fn stand_beeld(s: u32) {
         8 => match st { 0x1a => 0x7de, 0x19 => 0x7e1, PANORAMA if !kiezer => 0x6ef, _ => return },
         _ => match st { PANORAMA if !kiezer => 0x6ef, P => 0x5dc, S => 0x5de, A => 0x5d7, M => 0x5da, _ => return },
     };
-    strook_met_stand(s, 0xff00_0000 | n);
+    strook_en_stand(s, 0xff00_0000 | n, matches!(st, P..=M) && r32(0x128b3a8) != 5);          // enkel de letters P, S, A en M; panorama, film, meervoudige belichting en de andere tekens blijven
 }
 
 /// flits, macro, IS, DRIVE, bracketing, dubbele belichting, witbalans, zelfontspanner, AE/AF-vergrendeling

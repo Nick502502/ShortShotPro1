@@ -29,6 +29,7 @@ pub unsafe fn schaal_y() -> i32 { if sch(0x12af840) == 1 { 336 } else { 382 } }
 
 /// beeld van dit onderdeel in CUSTOM; None = daar niet tekenen
 unsafe fn custom_beeld(soort: &mut u32, e: u32, b: u32, st: &mut i32) -> Option<u32> {
+    if e == 0x17 && crate::keus::nieuw() { return match crate::keus::keus(crate::keus::SCHAAL) { 1 => Some(b), 2 => Some(0xff00_0000 | crate::indeling::RECHTE_SCHAAL), _ => None }; }
     let f = |n: u16| Some(0xff00_0000 | n as u32);
     match e {
         0x16 => None,                                                        // pictogram van de belichtingscorrectie: de waarde staat er al in cijfers
@@ -48,6 +49,22 @@ pub unsafe fn film_extra() -> u32 {
     let f = ander(2); if r32(f) != 0x4633_5058 { return 0; }
     let (n, c) = (r32(f + 8), inst(0x128));
     if n != 0 && c == (if n < 6 { 0 } else { [7, 9, 8, 10][(n - 6) as usize & 3] }) { r32(f + 4) } else { 0 }
+}
+
+/// beeld dat CUSTOM voor een woord bovenaan kiest (0 = geen): om de plaatsen uit te rekenen
+pub unsafe fn beeld_van(e: u32) -> u32 {
+    let (mut soort, mut st) = ((e == 0x22) as u32, 0); let raw = inst(0x10c);
+    let b = if e == 0x24 { let d = inst(0x12c) as usize; if d > 4 || d == 0 { return 0; } camera!(0x145a260, fn(u32) -> u32)(0xff00_0000 | [0, 0x31c, 0x31e, 0x31f, 0x320u32][d]) } else { 0 };
+    custom_beeld(&mut soort, if e == 0x22 && raw == 1 { 0x20 } else { e }, b, &mut st).unwrap_or(0) & 0xff_ffff
+}
+/// STANDARD (en de optische zoeker in CUSTOM): geen letter P, S, A of M meer links in de balk . In CUSTOM op het lcd kiest de rij Shooting mode.
+pub unsafe fn zonder_letter() -> bool {
+    crate::keus::deel(8) && toestand(0x3470) == 3 && matches!(stand(), P..=M) && match weergave() { 0 => true, 6 => optisch() && !crate::keus::aan(crate::keus::LETTER), _ => false }
+}
+/// sluitertijd, diafragma en ISO schuiven dan naar links, met gelijke tussenruimte
+unsafe fn schuif(e: u32) -> i32 {
+    if !zonder_letter() { return 0; }
+    match (e, optisch()) { (3..=8 | 0xb..=0x10, true) if crate::keus::nieuwe_balk() => crate::indeling::ovf_dx(), (3 | 4 | 7 | 8, true) => -80, (5 | 6, true) => -40, (9 | 0xa, true) => 20, (0x3a, true) => -60, _ => 0 }
 }
 
 /// soort 0 = beeld, 1 = tekst, 2 = tekst op een vlak; dx, dy = verschuiving in cellen (bij diafragma in punten); st -1 = kleurstijl uit de tabel
@@ -89,9 +106,15 @@ pub unsafe fn stijl_deel(st: u32, op_strook: bool) {
 }
 
 unsafe fn los_beeld(e: u32, x: i32, y: i32, b: u32, op_custom: bool, op_strook: bool) {
-    let n = b & 0xff_ffff; let echt = b >> 24 == 0xff; let zet = |x, y| camera!(0x1433110, fn(i32, i32, u32, u32))(x as i16 as i32, y as i16 as i32, b, 1);
+    let dx = schuif(e); let n = b & 0xff_ffff; let echt = b >> 24 == 0xff; let zet = |x: i32, y: i32| camera!(0x1433110, fn(i32, i32, u32, u32))((x + dx) as i16 as i32, y as i16 as i32, b, 1);
     let teken = if echt { PAREN[..14].iter().position(|p| p[1] as u32 == n) } else { None };
-    if op_custom {
+    if e == 0x3a && !optisch() && crate::keus::nieuwe_balk() { return beeld(512, 384, n); }          // AE-L net boven de balk
+    if e == 0x26 && !optisch() && crate::keus::nieuwe_balk() { return beeld(x, y - 3, n); }          // batterij in het midden van de balk
+    if op_custom && crate::keus::nieuw() {
+        if e == 0x17 { return if crate::keus::keus(crate::keus::SCHAAL) == 2 { zet(0, 240) } else { zet(180, crate::indeling::schaal_y()) }; }
+        match crate::indeling::plek(e) { None => return, Some((-1, ..)) => {} Some((x, y, 0, _)) => return zet(x, y), Some((x, y, b1, h1)) => return beeld_maat(x, y, b1, h1, b) }
+    }
+    else if op_custom {
         if matches!(e, 3..=6) {
             let tijd = e < 5;
             if x == if tijd { 140 } else { 300 } {
@@ -124,7 +147,11 @@ pub unsafe fn breuk() -> bool { inst(0x148) != 0xffff_ffff && r32(meting(0xd0)) 
 
 unsafe fn maat_beeld(e: u32, x: i32, y: i32, w: i32, h: i32, b: u32, op_custom: bool, op_strook: bool) {
     let n = b.wrapping_sub(0xff00_06b3);          // cijfer van de beeldteller
-    if op_custom { match e {
+    if op_custom && crate::keus::nieuw() {
+        match crate::indeling::plek(e) { None => return, Some((-1, ..)) => {} Some((x, y, 0, _)) => return beeld(x, y, b & 0xff_ffff), Some((x, y, b1, h1)) => return beeld_maat(x, y, b1, h1, b) }
+        if e == 0x1d && n < 10 { let i = (540 - x) / 20; if matches!(i, 1..=6) { let (r, y) = crate::indeling::teller(); beeld(r - 13 * i, y, teller(n)); } return; }
+    }
+    else if op_custom { match e {
         0x2a => return beeld_maat(486, 32, 140, 72, b),
         0x22 => return beeld_maat(200, 0, 160, 48, b),
         0x1d if n < 10 && matches!((540 - x) / 20, 1..=6) => return beeld_maat(576 - 11 * ((540 - x) / 20), 441, 20, 36, 0xff00_0000 | teller(n)),
@@ -136,16 +163,16 @@ unsafe fn maat_beeld(e: u32, x: i32, y: i32, w: i32, h: i32, b: u32, op_custom: 
 }
 
 unsafe fn woord(e: u32, t: u32, x: i32, y: i32, w: i32, h: i32, op_custom: bool, op_strook: bool) {
-    if w | h == 0 { return tekst(t, x, y, 0x14, 0x30); }
+    let dx = schuif(e); if w | h == 0 { return tekst(t, x + dx, y, 0x14, 0x30); }
     let w0 = match r8(t) { 0x42 => WOORD_BULB, 0x2d => WOORD_STREEP, _ => 0 };
     if op_custom && matches!(e, 7 | 8) { beeld(20, 432, BEELD_S); return if w0 != 0 { beeld(42, 432, w0) } else { tekst(t, 42, 427, 22, 53) }; }
     if (x, y, w) == (620, 4, 20) { return tekst(t, if op_strook { 612 } else { x }, y, w, h); }
     if (y, w, h) == (434, 20, 36) && matches!(x, 140 | 300) {
-        if !op_strook { return tekst(t, x, y, w, h); }
-        return if x == 140 && w0 != 0 { beeld(140, 432, w0) } else { tekst(t, x, 427, 22, 53) };
+        if !op_strook { return tekst(t, x + dx, y, w, h); }
+        return if x == 140 && w0 != 0 { beeld(140 + dx, 432, w0) } else { tekst(t, x + dx, 427, 22, 53) };
     }
     if (w, h) == (40, 72) { return tekst(t, if x < 300 { x + 5 } else { x }, y + 13, 22, 53); }
-    tekst(t, x, y, w, h)
+    tekst(t, x + dx, y, w, h)
 }
 
 /// DRIVE-lijst (0x1471224): pictogram van een keuze midden in de zwarte kolom, in ons eigen beeld

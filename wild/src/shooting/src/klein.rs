@@ -49,7 +49,7 @@ pub unsafe fn ae_af_vast(s: u32) {
     laag(v);
 }
 pub unsafe fn merk_4a1(s: u32) { if sch(0x12af8a4) != 0 && !matches!(s, 0xb | 0x10 | 0x12..=0x15 | 0x19) && inst(1000) == 1 { laag(0xf); rand(true); onderdeel(0, 0x2b, 0xff00_04a1, 0, 0, 0, TABEL); rand(false); } }
-pub unsafe fn geen_kaart() { let v = r32(0x12af19c); if sch(0x12af264) == 1 { return; } if sch(0x12af5e0) == 1 { camera!(0x145d3e4, fn(u32, u32, u32))(0x64b, 0, 0); } laag(v); }
+pub unsafe fn geen_kaart() { let v = r32(0x12af19c); if sch(0x12af264) == 1 { return; } if sch(0x12af5e0) == 1 { camera!(0x1540ca4, fn(u32, u32, u32))(0x64b, 0, 0); } laag(v); }
 pub unsafe fn preview_aan() { let k = inst(0x210); rand(true); if sch(0x12af744) == 1 && k == 1 { camera!(0x1459f04, fn(i32, i32, i32, i32, u32))(6, 4, 0x20, 7, 0xf); stijl(0x38); bank(6, 4, 0x469); } rand(false); }
 #[no_mangle]
 #[link_section = ".ingang"]
@@ -93,6 +93,7 @@ unsafe fn gezichten(film: u32, s: u32) { if camera!(0x14859e0, fn(u32, u32) -> u
 #[link_section = ".ingang"]
 pub unsafe extern "C" fn kaders(s: u32, tonen: u32) {
     if kader_dicht() || matches!(s, 0x11..=0x15) || matches!(s, 0xb | 0x10) && !optisch() { return; }
+    if crate::keus::nieuw() && !crate::keus::aan(crate::keus::KADER) && !matches!(s, 0x21 | 0x22 | 0x26 | 0x27) && !(inst(0xf4) == 0 && crate::keus::ovf_er() && crate::keus::aan(crate::keus::O_HULP)) { return; }          // AF frame: enkel bij half indrukken; in M blijft het kader staan zolang Focus aid aan is, want het balkje hoort erbij (wild-14)
     if camera!(0x1483f70, fn(u32) -> u32)(s) != 0 { return gezichten(0, s); }
     if sch(0x12af2ac) == 1 || sch(0x12af750) == 1 { return; }
     camera!(0x1489efc, fn())(); if tonen != 0 { camera!(0x146329c, fn(u32))(s); }

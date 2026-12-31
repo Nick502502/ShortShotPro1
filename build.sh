@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the SD card of ShortShotPro1 5.0.wild-13 for the Fujifilm X-Pro 1 from YOUR OWN copy of the official firmware 3.82 and your own checkout of rjcalow's project.
+# Builds the SD card of ShortShotPro1 5.0.wild-14 for the Fujifilm X-Pro 1 from YOUR OWN copy of the official firmware 3.82 and your own checkout of rjcalow's project.
 #
 #   ./build.sh --firmware FPUPDATE.DAT --rjcalow CHECKOUT
 #

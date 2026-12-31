@@ -4,9 +4,9 @@ use crate::onderdeel::onderdeel;
 const GEEN: u32 = 0xffff_ffff;
 /// hoe een waarde getoond wordt
 #[derive(Clone, Copy, PartialEq)]
-enum Toon { Waarde, Streep, Niet }
+pub enum Toon { Waarde, Streep, Niet }
 #[derive(Clone, Copy)]
-struct Vak { toon: Toon, kleur: u32, vlak: bool }          // kleur: 0 door de camera, 1 zelf gekozen, 2 buiten bereik, 3 lang, 4 programma verschoven; vlak: met het wiel te kiezen in de optische zoeker
+pub struct Vak { pub toon: Toon, pub kleur: u32, pub vlak: bool }          // kleur: 0 door de camera, 1 zelf gekozen, 2 buiten bereik, 3 lang, 4 programma verschoven; vlak: met het wiel te kiezen in de optische zoeker
 
 /// schermen waar de onderbalk iets naar rechts staat
 fn andere_plaats(s: u32) -> bool { matches!(s, 0x1f | 0x20 | 0x24 | 0x26) }
@@ -19,14 +19,20 @@ pub unsafe extern "C" fn onderbalk(s: u32) {
     let zichtbaar = sch(0x12af2ac) != 1 && sch(0x12af5e0) != 1 && sch(0x12af848) != 0 && !(matches!(s, 1 | 2 | 0x11) && stand() == PANORAMA);
     if !zichtbaar { w32(0x12af1c0, 0); w32(0x12af1c4, 0); return; }
     let (t, d) = kiezen(s);
-    tijd(s, t); diafragma(s, d);
-    if !info() && !optisch() && s != 0x1f && s != 0x20 && s != 0x27 { pijltjes(t.toon); }
+    if crate::keus::nieuw() {
+        w32(0x12af1c0, (d.toon != Toon::Niet) as u32); w32(0x12af1c4, (t.toon != Toon::Niet) as u32); let p = crate::indeling::waarden(s, t, d);
+        if !andere_plaats(s) && s != 0x27 { pijltjes(t.toon, p); }
+    } else if crate::keus::nieuwe_balk() && !optisch() {
+        w32(0x12af1c0, (d.toon != Toon::Niet) as u32); w32(0x12af1c4, (t.toon != Toon::Niet) as u32); let p = crate::indeling::std_waarden(t, d);
+        if !andere_plaats(s) && s != 0x27 { pijltjes(t.toon, p); }
+    } else { tijd(s, t); diafragma(s, d); }
+    if crate::keus::nieuw() || crate::keus::nieuwe_balk() {} else if !info() && !optisch() && s != 0x1f && s != 0x20 && s != 0x27 { pijltjes(t.toon, None); }
     if inst(0x1ac) == 1 && matches!(inst(0x154), 0 | 2) { onderdeel(0, 0x3a, 0xff00_0322, 0, 0, 0, GEEN); }          // AE-L
     laag(vorige);
 }
 
 /// Wat tonen we van sluitertijd en diafragma, en in welke kleur?
-unsafe fn kiezen(s: u32) -> (Vak, Vak) {
+pub unsafe fn kiezen(s: u32) -> (Vak, Vak) {
     use Toon::*;
     let (st, opt, inf) = (stand(), optisch(), info()); let (soort, merk, bereik) = (r32(meting(0xf4)), r16(meting(0xfe)), r32(meting(0xfc)));
     let vast = handmatig(s); let lang = (r32(meting(0xd0)) as i32) < 0;
@@ -68,14 +74,18 @@ unsafe fn tijd(s: u32, v: Vak) {
     let kleur = match v.kleur { 1 => 57, 2 => 65, 3 | 4 => 50, _ => 10 };
     let groot = info() && !andere_plaats(s); let bulb = inst(0x148) == 0xffff_ffff; let t = r32(meting(0xd0)) as i32;
     if groot && !bulb && t > -100 { stijl(0x26); beeld_maat(0x69, 0x18b, 0x28, 0x30, 0xff00_042c); }          // '1/'
+    crate::indeling::ovf_midden(80, 140, crate::indeling::M_TIJD);
     if v.toon == Toon::Streep { onderdeel(1, woord, GEEN, STREEP.as_ptr() as u32, 0, 0, 10); }
     else if bulb { onderdeel(1, woord, GEEN, BULB.as_ptr() as u32, 0, 0, kleur); }
     else {
         // t in honderdsten: boven nul 1/t, anders -t seconden
         let mut r = Rij { c: [0; 12], n: 0 }; let u = t.unsigned_abs();
         r.getal(u / 100); if u % 100 / 10 != 0 { r.bij(PUNT_T); r.bij((u % 100 / 10) as u8); } if t <= 0 { r.bij(SEC); }
+        crate::indeling::ovf_midden(20 * r.n as i32, 140, crate::indeling::M_TIJD);
         let mut k = kleur;
-        if !v.vlak { rand(true); } else { vlak_cel(8, 0x14, 0xb, 0x15, 0xe, if v.kleur == 3 { 8 } else { 7 }, 0xff); if k == 50 || k == 10 { k = 23; } }
+        if !v.vlak { rand(true); } else { let wit = if v.kleur == 3 { 8 } else { 7 };
+            if crate::keus::nieuwe_balk() { let m = crate::indeling::M_TIJD; vlak(m - 42, 456, m + 41, 479, 0xe, wit, 0xff); }
+            else { let c = if crate::onderdeel::zonder_letter() { 4 } else { 0 }; vlak_cel(8 - c, 0x14, 0xb - c, 0x15, 0xe, wit, 0xff); } if k == 50 || k == 10 { k = 23; } }
         let soort = if optisch() { 1 } else if groot { 2 } else { 0 };
         for i in 0..r.n { onderdeel(0, cijfer, 0xff00_0000 | TEKENS[soort][r.c[i] as usize] as u32, 0, i as u32 * if soort == 2 { 2 } else { 1 }, 0, k); }
         rand(false);
@@ -89,10 +99,12 @@ unsafe fn diafragma(s: u32, v: Vak) {
     let (e, rechts) = if andere_plaats(s) { (6, true) } else { (5, false) }; let groot = info() && !rechts;
     if groot { stijl(0x26); beeld(0x16a, 0x173, 0x3c0); }                    // F
     let soort = if optisch() { 1 } else if groot { 2 } else { 0 };
+    crate::indeling::ovf_midden(64, 300, crate::indeling::M_DIAF);
     if v.toon == Toon::Streep { onderdeel(0, e, 0xff00_0000 | [0x4b9u32, 0x64b, 0x3bf][soort], 0, 0, 0, 10); laag(vorige); return; }
     let mut r = Rij { c: [0; 12], n: 0 }; let f = r16(meting(0xde));
     if kaal() { r.bij(F); r.bij(0); } else { r.bij(F); r.getal(f / 100); if f < 1000 { r.bij(PUNT_D); r.bij((f % 100 / 10) as u8); } }
     let k = if !v.vlak { rand(true); match v.kleur { 1 => 57, 2 => 65, 4 => 50, _ => 10 } } else if v.kleur == 2 { 0x45 } else { 0x14 };
+    if soort == 1 { let mut b = 0; for i in 0..r.n { b += breedte(TEKENS[1][r.c[i] as usize] as u32); } crate::indeling::ovf_midden(b, 300, crate::indeling::M_DIAF); }
     let mut x = 0;
     for i in 0..r.n {
         let c = r.c[i]; if c == F && info() && s != 0x1f && s != 0x20 { continue; }
@@ -102,14 +114,15 @@ unsafe fn diafragma(s: u32, v: Vak) {
 }
 
 /// pijltjes naast de sluitertijd in S en M; aan het eind van het bereik vervalt er een
-unsafe fn pijltjes(toon: Toon) {
+unsafe fn pijltjes(toon: Toon, eigen_plek: Option<(i32, i32)>) {
     let vorige = r32(0x12af19c);
     if sch(0x12af2ac) != 1 && sch(0x12af5e0) != 1 && matches!(r32(0x128b5d8), S | M) && toon != Toon::Streep {
         static EINDE: [[u8; 15]; 2] = [[65, 64, 61, 57, 54, 51, 48, 45, 42, 39, 36, 33, 30, 25, 13], [63, 59, 56, 53, 50, 47, 44, 41, 38, 35, 32, 29, 26, 13, 13]];          // rechts, links per kortste tijd
         laag(0xf); stijl(0x33);
         let (nu, i) = (r32(0x128b61c) as i32, r32(0x128b440).wrapping_sub(0x31d) as usize); let (r, l) = if i < 15 { (EINDE[0][i] as i32, EINDE[1][i] as i32) } else { (-2, -2) };
         let (xl, xr) = if custom() { (2, 9) } else { (7, 0xc) }; let n = |n| if strook() { eigen(n) } else { n };
-        if nu != -1 { if nu != l { beeld_cel(xl, 0x13, n(0x80f)); } if nu != r { beeld_cel(xr, 0x13, n(0x810)); } }
+        if nu != -1 && (crate::keus::nieuw() || crate::keus::nieuwe_balk()) { if let Some((a, b)) = eigen_plek { if nu != l { let y = if crate::keus::nieuwe_balk() { 430 } else { 432 }; beeld(a, y, n(0x80f)); } if nu != r { let y = if crate::keus::nieuwe_balk() { 430 } else { 432 }; beeld(b, y, n(0x810)); } } }
+        else if nu != -1 { if nu != l { beeld_cel(xl, 0x13, n(0x80f)); } if nu != r { beeld_cel(xr, 0x13, n(0x810)); } }
     }
     laag(vorige);
 }
@@ -128,13 +141,15 @@ pub unsafe extern "C" fn iso(s: u32) {
     if matches!(s, 0x12..=0x15) || matches!(s, 1 | 2 | 0x11) && stand() == PANORAMA || sch(0x12af848) != 1 { return; }
     let anders = andere_plaats(s); let opt = optisch(); let auto = iso_auto(); let gemeten = if auto && s == 0x22 { iso_plaats(r16(meting(0x13c))) } else { None };
     let geel = r8(0x128b190) == 1;
+    if crate::keus::nieuw() { return crate::indeling::iso(s, geel); }
+    if crate::keus::nieuwe_balk() && !opt { return crate::indeling::std_iso(s, geel); }
     if !opt {
         let i = gemeten.unwrap_or(r32(0x128b614) as usize); let n = if i < 29 { ISO[i] } else { 0 };
         if n != 0 { onderdeel(0, if anders { 0x10 } else { 0xf }, 0xff00_0000 | n as u32, 0, 0, 0, if geel { 0x32 } else { 10 }); }
         return;
     }
     let i = gemeten.unwrap_or(inst(0x124) as usize); let n = if i < 29 { ISO_OPTISCH[i] } else { 0 }; let k = if geel { 0x30 } else { 2 };
-    rand(true);
+    crate::indeling::ovf_iso(i); rand(true);
     if n != 0 {
         let d = anders as u32; onderdeel(0, 0xb + d, 0xff00_0659, 0, 0, 0, k);
         if s != 0x22 && auto { onderdeel(0, 0xd + d, 0xff00_065a, 0, 0, 0, k); }

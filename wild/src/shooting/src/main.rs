@@ -10,5 +10,8 @@ mod boven;
 mod klein;
 mod lijnen;
 mod scherm;
+mod keus;
+mod indeling;
+mod menu;
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
