@@ -1,6 +1,6 @@
 # Where everything comes from
 
-5.0.wild-14 is 4.6 plus the folder `wild/`. The build makes 4.6 first, so everything 4.6 needs is needed here too.
+5.0.wild-15 is 4.6 plus the folder `wild/`. The build makes 4.6 first, so everything 4.6 needs is needed here too.
 
 ## New in 5.0.wild (`wild/`)
 
@@ -15,6 +15,8 @@
 | `menu`, `play`, `shooting` | written for this project in Rust. Source in `wild/src`; compiled again, it gives exactly these bytes |
 | `startup` | written for this project in C and ARM assembly: start from the card and put the changes in place. Source in `wild/src/startup` |
 | `focusaid` | written for this project in Rust: focus aid, magnifier, distance frame and brightness in the optical viewfinder. Source in `wild/src/focusaid`; compiled again, it gives exactly these bytes |
+| `dial`, `selector`, `dialzoom`, `reset` | written for this project in Rust: shutter speed with the command dial, left and right as buttons, zoom with the dial in playback, and Reset for our own display settings. Source in `wild/src`; compiled again, it gives exactly these bytes, apart from a few places that the Python file next to it fills in |
+| `halfpress` | written for this project in ARM assembly: a half press closes the magnifier. Source in `wild/src/halfpress` |
 | `liveletters` | letters, numbers, words and battery of the shooting display. The letters are Lato Regular (SIL Open Font License), converted; the edge around them and the battery are drawn for this project. Source in `wild/src/letters` |
 | `speed`, `playkey`, `focuscheck` | written for this project in ARM assembly. Source in `wild/src`, except two small routines that are changed in the middle of routines of the camera |
 | `icons`, `icontable` | drawn for this project, with letters from Lato (SIL Open Font License). From Fujifilm's originals only the size of the box and the position in it were measured. Source in `wild/src/icons` |
@@ -22,14 +24,16 @@
 
 **Panels, bars and frames** (484 picture numbers) are not in this package. They are plain rectangles whose places follow the originals of the camera. `wild/windows.py` measures those places in your own firmware file and writes the rectangles in our colors.
 
+**Still from the camera:** 658 small signs in the symbol font of the camera, which some screens use, are the same as in 3.82. They are not in this package; they stay in, or come from, your own firmware.
+
 How the parts were checked:
 
 - Every run of 8 bytes or more that also occurs anywhere in `FPUPDATE.DAT` (as it is, inverted, or unpacked) was taken out, apart from filler of fewer than four different values. The same for tables of small numbers from 16 bytes on, and for code of the camera at another place with the same jumps, from five instructions on. The build reads those pieces from your own file.
-- Compared with the code of the camera with all addresses, jump distances and small numbers ignored: the longest run that is the same is 8 instructions (7 to 8 instructions occurs 12 times; these are ordinary sequences such as setting a value and calling a function).
-- The outlines of our icons and letters, also those of 4.6 in the shooting display, were compared with those of the camera, independent of place, size and color: none of our 12,713 outlines of seven points or more is the same as one of the 5,709 of the camera.
+- Compared with the code of the camera with all addresses, jump distances and small numbers ignored: the longest run that is the same is 8 instructions (7 to 8 instructions occurs 15 times; these are ordinary sequences such as setting a value and calling a function).
+- The outlines of our icons and letters, also those of 4.6 in the shooting display, were compared with those of the camera, independent of place, size and color: none of our 12,705 outlines of seven points or more is the same as one of the 5,709 of the camera.
 - Compared with rjcalow's project, including the machine code it puts on a card: no run of 28 bytes (seven instructions) or more is the same.
 
-The screens in `menu`, `play` and `shooting` had to look and work as before. We read how the camera's own code behaves and wrote ours to do the same. The numbers of pictures and texts, and the places on the screen, therefore follow the camera. The texts and pictures themselves are not here. The words on our own setting page (such as "Shutter speed", "White balance" or "Dynamic range") are ordinary names of camera settings, typed by us; some of them are also the names in the menu of the camera.
+The screens in `menu`, `play` and `shooting`, and the buttons in `dial`, `selector` and `dialzoom`, had to look and work as before. We read how the camera's own code behaves and wrote ours to do the same. The numbers of pictures and texts, and the places on the screen, therefore follow the camera. The texts and pictures themselves are not here. The words on our own setting pages (such as "Shutter speed", "White balance" or "Dynamic range") are ordinary names of camera settings, typed by us; some of them are also the names in the menu of the camera.
 
 Numbers in the code such as `0x1432574` are addresses in the original firmware.
 

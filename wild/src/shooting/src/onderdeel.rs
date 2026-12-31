@@ -59,7 +59,7 @@ pub unsafe fn beeld_van(e: u32) -> u32 {
 }
 /// STANDARD (en de optische zoeker in CUSTOM): geen letter P, S, A of M meer links in de balk . In CUSTOM op het lcd kiest de rij Shooting mode.
 pub unsafe fn zonder_letter() -> bool {
-    crate::keus::deel(8) && toestand(0x3470) == 3 && matches!(stand(), P..=M) && match weergave() { 0 => true, 6 => optisch() && !crate::keus::aan(crate::keus::LETTER), _ => false }
+    crate::keus::deel(8) && toestand(0x3470) == 3 && matches!(stand(), P..=M) && match weergave() { 0 => true, 6 => optisch() && (crate::keus::deel(2048) || !crate::keus::aan(crate::keus::LETTER)), _ => false }
 }
 /// sluitertijd, diafragma en ISO schuiven dan naar links, met gelijke tussenruimte
 unsafe fn schuif(e: u32) -> i32 {
@@ -105,11 +105,15 @@ pub unsafe fn stijl_deel(st: u32, op_strook: bool) {
     if op_strook && st < 0x71 && r32(r) & 0xff == 6 { inkt(65, r32(r + 4), r32(r + 8), r32(r + 12)) } else { stijl(st) }
 }
 
+/// middelpunt van sluitertijd, diafragma en ISO in de optische zoeker
+fn ovf_punt(e: u32) -> Option<i32> { use crate::indeling::*; match e { 3 | 4 | 7 | 8 => Some(M_TIJD), 5 | 6 => Some(M_DIAF), 0xb..=0x10 => Some(M_ISO), _ => None } }
 unsafe fn los_beeld(e: u32, x: i32, y: i32, b: u32, op_custom: bool, op_strook: bool) {
     let dx = schuif(e); let n = b & 0xff_ffff; let echt = b >> 24 == 0xff; let zet = |x: i32, y: i32| camera!(0x1433110, fn(i32, i32, u32, u32))((x + dx) as i16 as i32, y as i16 as i32, b, 1);
     let teken = if echt { PAREN[..14].iter().position(|p| p[1] as u32 == n) } else { None };
     if e == 0x3a && !optisch() && crate::keus::nieuwe_balk() { return beeld(512, 384, n); }          // AE-L net boven de balk
-    if e == 0x26 && !optisch() && crate::keus::nieuwe_balk() { return beeld(x, y - 3, n); }          // batterij in het midden van de balk
+    if e == 0x26 && !optisch() && crate::keus::nieuwe_balk() {          // batterij in het midden van de balk, rechterkant op 617
+        let k = crate::indeling::klein16(); return if k == 16 { beeld(x, y - 3, n) } else { beeld_maat(617 - ((617 - x) * k + 8) / 16, 453 - ((456 - y) * k + 8) / 16, (breedte(n) * k + 8) / 16, (hoogte(n) * k + 8) / 16, b) };
+    }
     if op_custom && crate::keus::nieuw() {
         if e == 0x17 { return if crate::keus::keus(crate::keus::SCHAAL) == 2 { zet(0, 240) } else { zet(180, crate::indeling::schaal_y()) }; }
         match crate::indeling::plek(e) { None => return, Some((-1, ..)) => {} Some((x, y, 0, _)) => return zet(x, y), Some((x, y, b1, h1)) => return beeld_maat(x, y, b1, h1, b) }
@@ -129,6 +133,9 @@ unsafe fn los_beeld(e: u32, x: i32, y: i32, b: u32, op_custom: bool, op_strook: 
         if e == 0xf && kaal() { return zet(236, 432); }                      // ISO in het midden van de plaats die vrijkomt
         for q in &CUSTOM { if q[0] as u32 == e { return zet(q[1] as i32, q[2] as i32); } }
     }
+    // optische zoeker in STANDARD: dezelfde tekening rond hetzelfde punt, iets kleiner
+    let k = crate::indeling::klein16();
+    if echt && k != 16 && optisch() && crate::keus::nieuwe_balk() { if let Some(m) = ovf_punt(e) { return beeld_maat(m + ((x + dx - m) * k).div_euclid(16), 468 + ((y - 468) * k).div_euclid(16), (breedte(n) * k + 15) / 16, (hoogte(n) * k + 8) / 16, b); } }          // breedte naar boven: de witte vakken achter F en cijfers sluiten aan
     let i = n.wrapping_sub(0x40d);
     if echt && i <= 12 {                                                     // grote cijfers van INFO
         let nx = if x == rij(0) && y == rij(1) { rij(2) } else { x + if x < 300 { 5 } else { 0 } };
@@ -168,7 +175,11 @@ unsafe fn woord(e: u32, t: u32, x: i32, y: i32, w: i32, h: i32, op_custom: bool,
     if op_custom && matches!(e, 7 | 8) { beeld(20, 432, BEELD_S); return if w0 != 0 { beeld(42, 432, w0) } else { tekst(t, 42, 427, 22, 53) }; }
     if (x, y, w) == (620, 4, 20) { return tekst(t, if op_strook { 612 } else { x }, y, w, h); }
     if (y, w, h) == (434, 20, 36) && matches!(x, 140 | 300) {
-        if !op_strook { return tekst(t, x + dx, y, w, h); }
+        if !op_strook {
+            let k = crate::indeling::klein16();
+            if k != 16 && optisch() && crate::keus::nieuwe_balk() { if let Some(m) = ovf_punt(e) { return tekst(t, m + ((x + dx - m) * k).div_euclid(16), 468 + ((y - 468) * k).div_euclid(16), w * k / 16, h * k / 16); } }
+            return tekst(t, x + dx, y, w, h);
+        }
         return if x == 140 && w0 != 0 { beeld(140 + dx, 432, w0) } else { tekst(t, x + dx, 427, 22, 53) };
     }
     if (w, h) == (40, 72) { return tekst(t, if x < 300 { x + 5 } else { x }, y + 13, 22, 53); }

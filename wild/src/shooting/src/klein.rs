@@ -93,7 +93,7 @@ unsafe fn gezichten(film: u32, s: u32) { if camera!(0x14859e0, fn(u32, u32) -> u
 #[link_section = ".ingang"]
 pub unsafe extern "C" fn kaders(s: u32, tonen: u32) {
     if kader_dicht() || matches!(s, 0x11..=0x15) || matches!(s, 0xb | 0x10) && !optisch() { return; }
-    if crate::keus::nieuw() && !crate::keus::aan(crate::keus::KADER) && !matches!(s, 0x21 | 0x22 | 0x26 | 0x27) && !(inst(0xf4) == 0 && crate::keus::ovf_er() && crate::keus::aan(crate::keus::O_HULP)) { return; }          // AF frame: enkel bij half indrukken; in M blijft het kader staan zolang Focus aid aan is, want het balkje hoort erbij (wild-14)
+    if crate::keus::nieuw() && !crate::keus::aan(crate::keus::KADER) && !matches!(s, 0x21 | 0x22 | 0x26 | 0x27) && !(inst(0xf4) == 0 && !crate::keus::deel(32) && crate::keus::ovf_er() && crate::keus::aan(crate::keus::O_HULP)) { return; }          // AF frame: enkel bij half indrukken; in M blijft het kader staan zolang Focus aid aan is, want het balkje hoort erbij (wild-14; in wild-15 staat het balkje niet meer op lcd en EVF)
     if camera!(0x1483f70, fn(u32) -> u32)(s) != 0 { return gezichten(0, s); }
     if sch(0x12af2ac) == 1 || sch(0x12af750) == 1 { return; }
     camera!(0x1489efc, fn())(); if tonen != 0 { camera!(0x146329c, fn(u32))(s); }

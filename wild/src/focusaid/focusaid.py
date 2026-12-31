@@ -1,4 +1,4 @@
-"""module.py van module ovf14: manueel scherpstellen in de optische zoeker. Toepassen NA wild-start en NA playknop (adressen van wild-13).
+"""module.py van module ovf14: manueel scherpstellen in de optische zoeker. Toepassen NA wild-start en NA playknop (adressen van wild-13). Uitleg:.
 loep    het instelwiel vasthouden = loep zolang je drukt. Loslaten tijdens het wisselen gaat niet meer verloren; de volgende wissel wacht tot het zoekergordijn stilstaat.
 hulp    rustiger scherptehulp: kadertje groen als je terug bent bij het hoogste contrast, geel als de meting vol loopt; eronder een balk die volloopt, met een streep zodra de top gekend is. In STANDARD, CUSTOM en INFO.
 hulp_evf hetzelfde op lcd en EVF (niet in de loep).

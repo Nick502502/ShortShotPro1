@@ -11,6 +11,14 @@ unsafe fn lichtkader(s: u32) { if !(crate::keus::ovf_er() && crate::keus::keus(c
 unsafe fn eenmaal(vlag: u32, vrij: &[u32], f: usize) { if sch(vlag) == 1 && vrij.iter().all(|a| sch(*a) == 0) { core::mem::transmute::<usize, unsafe extern "C" fn()>(f)(); w32(vlag, 0); } }
 unsafe fn batterij() { let v = r32(0x12af19c); if sch(0x12af264) == 1 || optisch() { return; } laag(0xf); roep!(BATTERIJ); laag(v); }
 
+/// De batterij blijft staan bij half indrukken . 3.82 laat ze daar zelf weg: haar lijst per scherm (0x14496a4, 0x144afe4) kent ze op scherm 0x22 enkel in INFO. Zelfde drie tekenfuncties als op het gewone scherm;
+/// staat Battery level uit, dan tekenen zij enkel de bijna lege batterij. Helemaal leeg (stand 3) toont 3.82 op elk scherm.
+unsafe fn batterij_half() {
+    if info() || toestand(0x3470) != 3 || stand() == PANORAMA || toestand(0x36d0) == 1 { return; }
+    let v = laag(0xa);
+    match toestand(0x36c4) { 0 => { camera!(0x144b748, fn(u32, u32) -> u32)(1, 1); } 1 => { camera!(0x144b668, fn(u32, u32) -> u32)(1, 1); } 2 => { camera!(0x144b5a8, fn(u32) -> u32)(1); } _ => {} }
+    laag(v);
+}
 /// opnamescherm (scherm 1 en verwanten)
 #[no_mangle]
 #[link_section = ".ingang"]
@@ -35,7 +43,7 @@ pub unsafe extern "C" fn opnamescherm(s: u32) {
 #[link_section = ".ingang"]
 pub unsafe extern "C" fn half_ingedrukt() {
     let v = r32(0x12af19c); let s = 0x22; let hist = r32(0x128b3a0); let (st, inf) = (stand(), info());
-    info_vlakken(s); stand_beeld(s); rij_boven(s); onderbalk(s); teller_en_film(s); bereik(s); scherpstelwijze(s); schaal(s); beweging(); laag(0xf); merk_824(); roep!(GEZICHTEN, s); roep!(TIP);
+    info_vlakken(s); stand_beeld(s); rij_boven(s); onderbalk(s); teller_en_film(s); bereik(s); scherpstelwijze(s); schaal(s); beweging(); laag(0xf); merk_824(); if crate::keus::deel(512) { batterij_half(); } roep!(GEZICHTEN, s); roep!(TIP);
     if st == PANORAMA { roep!(0x14636ec, s); }
     hulplijnen(); kaders(s, 1);
     if hist == 1 && st != 1 && inst(0x1a4) == 0 { histogram(s); }

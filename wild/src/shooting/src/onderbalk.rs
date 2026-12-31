@@ -51,7 +51,9 @@ pub unsafe fn kiezen(s: u32) -> (Vak, Vak) {
         if merk & 2 != 0 { d.toon = Streep; } if bereik & 2 != 0 { d.kleur = 2; }
         if !matches!(st, A | M) { if soort == 4 { d.toon = Streep } else if matches!(soort, 2 | 3) { d.kleur = 2 } }
     }
-    if !vast && (inst(0x12c) == 0 || iso_auto() || inst(0x18c) == 1 && opt) { match st { S => d.toon = Niet, A => t.toon = Niet, P => { t.toon = Niet; d.toon = Niet } _ => {} } }
+    // 3.82 rekent de sluitertijd ook bij AUTO ISO doorlopend uit maar verbergt ze tot je half indrukt; wij tonen ze . Niet met de zuinige stand van de optische zoeker (0x18c): dan meet de camera pas bij half indrukken
+    let tonen = crate::keus::deel(64) && !(inst(0x18c) == 1 && opt) && matches!(st, A | P);
+    if !vast && !tonen && (inst(0x12c) == 0 || iso_auto() || inst(0x18c) == 1 && opt) { match st { S => d.toon = Niet, A => t.toon = Niet, P => { t.toon = Niet; d.toon = Niet } _ => {} } }
     if matches!(s, 0x54 | 0x55 | 0x58 | 0x5c) { if inst(8) == 0 { d.toon = Niet } else if d.toon == Streep { d.toon = Waarde; d.kleur = 2; } }
     (t, d)
 }
@@ -84,7 +86,7 @@ unsafe fn tijd(s: u32, v: Vak) {
         crate::indeling::ovf_midden(20 * r.n as i32, 140, crate::indeling::M_TIJD);
         let mut k = kleur;
         if !v.vlak { rand(true); } else { let wit = if v.kleur == 3 { 8 } else { 7 };
-            if crate::keus::nieuwe_balk() { let m = crate::indeling::M_TIJD; vlak(m - 42, 456, m + 41, 479, 0xe, wit, 0xff); }
+            if crate::keus::nieuwe_balk() { let m = crate::indeling::M_TIJD; let k = crate::indeling::klein16(); let h = 42 * k / 16; vlak(m - h, 468 - 12 * k / 16, m + h - 1, 467 + 12 * k / 16, 0xe, wit, 0xff); }
             else { let c = if crate::onderdeel::zonder_letter() { 4 } else { 0 }; vlak_cel(8 - c, 0x14, 0xb - c, 0x15, 0xe, wit, 0xff); } if k == 50 || k == 10 { k = 23; } }
         let soort = if optisch() { 1 } else if groot { 2 } else { 0 };
         for i in 0..r.n { onderdeel(0, cijfer, 0xff00_0000 | TEKENS[soort][r.c[i] as usize] as u32, 0, i as u32 * if soort == 2 { 2 } else { 1 }, 0, k); }

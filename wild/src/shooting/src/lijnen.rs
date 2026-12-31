@@ -23,18 +23,23 @@ pub unsafe extern "C" fn hulplijnen() {
     laag(vorige);
 }
 
+/// loopt het livebeeld nu door achter de onderbalk (4:3 preview of L 4:3 op het lcd)? 3.82 kent dat niet: ze zet achter de balk een zwart vlak zodat de schuine streep er niet door loopt,
+/// en dan was de balk zwart zolang het waterpas aan stond 
+unsafe fn beeldvullend() -> bool { !optisch() && !info() && r32(0x13f4100) == 480 && r32(0x13f4104) == 720 }
+/// lengte waarbij een streep door (320, 214) onder deze hoek net boven de onderbalk stopt; 0 = de hele streep past. sin(g) volgens Bhaskara, op 0,2 % na juist
+fn korter(graden: u32) -> i32 { let g = (graden % 180) as i32; let p = g * (180 - g); let l = 420 * (40500 - p) / (4 * p).max(1); if l < 814 { l } else { 0 } }
 /// waterpas: streep volgens de hoek, groen als ze recht ligt, en een vaste lijn als houvast zolang de camera scheef staat
 #[no_mangle]
 #[link_section = ".ingang"]
 pub unsafe extern "C" fn waterpas(s: u32) {
     if stand() == PANORAMA || matches!(s, 0x11 | 0x14 | 0x15 | 0x19) || s == 0x17 && info() || s == 0x10 && !optisch() || sch(0x12af83c) != 1 { return; }
     let hoek = toestand(0x3220) as i32; if hoek == -1 { return; }
-    let graad = (hoek / 10) as u32; let ligging = toestand(0x4f80); let vorige = laag(0x12);
-    let streep = |x: i32, h: u32| { camera!(0x14323cc, fn(u32, u32))(h & 0xffff, 0); camera!(0x143238c, fn())(); beeld(x, 0xd6, 0x7fa); camera!(0x143236c, fn())(); camera!(0x14323ac, fn())(); };
+    let graad = (hoek / 10) as u32; let ligging = toestand(0x4f80); let vorige = laag(0x12); let vol = crate::keus::deel(16) && beeldvullend();
+    let streep = |x: i32, h: u32| { camera!(0x14323cc, fn(u32, u32))(h & 0xffff, 0); camera!(0x143238c, fn())(); let k = if vol { korter(h) } else { 0 }; if k > 0 { beeld_maat(321 - k / 2, 0xd6, k, hoogte(0x7fa), 0xff00_07fa) } else { beeld(x, 0xd6, 0x7fa) } camera!(0x143236c, fn())(); camera!(0x14323ac, fn())(); };
     if ligging == 0x20 && graad != 0 || ligging == 0x22 && graad != 180 { inkt(0x54, 0xff, 0, 0); beeld(-87, 0xd6, 0x7fa); }
     else if ligging == 0x21 && graad != 90 || ligging == 0x23 && graad != 270 { inkt(0x54, 0xff, 0, 0); streep(-85, 90); }
     inkt(if matches!(graad, 0 | 90 | 180 | 270) { 0x3b } else { 7 }, 0xff, 0, 0); streep(-87, graad);
-    if !optisch() { vlak(0, 0x1aa, 0x27f, 0x1df, 0x11, 0, 0xff); }
+    if !optisch() && !vol { vlak(0, 0x1aa, 0x27f, 0x1df, 0x11, 0, 0xff); }
     laag(vorige);
 }
 

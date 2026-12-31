@@ -20,7 +20,7 @@ import windows
 from pak import pak
 from meng import meng
 
-NAME = 'wild-14'; BLOCK = 0x20000; LIST, LIST_END = 0x400000, 0x4cc000; MAGIC = 0x53575058; BANK = 0x4f0000
+NAME = 'wild-15'; BLOCK = 0x20000; LIST, LIST_END = 0x400000, 0x4cc000; MAGIC = 0x53575058; BANK = 0x4f0000
 SEC = {'2': (0x130000, 0x2cbe00), '3': (0x510000, 0xa0000), '4': (0x774000, 0x2549c0), '5': (0xe0ec80, 0x3dbb00), '6': (0x1420000, 0x280000)}
 u32 = lambda b, o: struct.unpack_from('<I', b, o)[0]
 sha = lambda b: hashlib.sha256(b).hexdigest()

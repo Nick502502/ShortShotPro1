@@ -1,4 +1,4 @@
-//! Manueel scherpstellen in de optische zoeker (module ovf14, . Elke ingang komt in de plaats van een sprong van de firmware (zie ../../module.py).
+//! Manueel scherpstellen in de optische zoeker (module ovf14). Elke ingang komt in de plaats van een sprong van de firmware (zie ../../module.py).
 //! Alles loopt op kern 0. Geen enkel hardwareblok wordt aangeraakt: enkel lezen, tekenen met de rechthoek van de firmware en de eigen toetsen van de camera.
 #![no_std]
 #![no_main]

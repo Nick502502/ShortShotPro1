@@ -1,5 +1,5 @@
 """module.py van module custom14: opnamescherm in Lato Regular, CUSTOM zelf in te stellen op de camera, STANDARD zonder afstandsschaal en standletter maar met de belichting als getal, met drie schakelaars (level, battery, scale).
-Toepassen NA playknop (adressen van wild-13). Vervangt de code van wild-opname (0x151bb50) door dezelfde code met onze delen erbij. Alles uit = niets gewijzigd."""
+Toepassen NA playknop (adressen van wild-13). Vervangt de code van wild-opname (0x151bb50) door dezelfde code met onze delen erbij. Uitleg:. Alles uit = niets gewijzigd."""
 import struct, json, os, zlib, base64
 HIER = os.path.dirname(os.path.abspath(__file__)) + '/'
 SCHAKEL = {'lettertype': 1, 'custom': 1, 'standaard_balk': 1, 'standaard_keuze': 1, 'standaard_onderbalk': 1}

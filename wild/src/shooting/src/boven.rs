@@ -167,7 +167,7 @@ pub unsafe extern "C" fn scherpstelwijze(s: u32) {
         if info_dicht(s) { return; }
         let k = |aan| if aan { 0xc } else { 0x2c };
         onderdeel(0, 0x37, 0xff00_03da, 0, 0, 0, if w == 0 { if s == 0x27 { 0x38 } else { 0xc } } else { 0x2c }); onderdeel(0, 0x39, 0xff00_03a9, 0, 0, 0, k(matches!(w, 1 | 2))); onderdeel(0, 0x38, 0xff00_03a6, 0, 0, 0, k(w == 6));
-    } else if s != 0x22 && w == 0 { icoon(0x29, 0x50e, if s == 0x27 { 0x39 } else if optisch() { 0 } else { 10 }); }
+    } else if s != 0x22 && w == 0 && !(crate::keus::deel(256) && weergave() == 0) { icoon(0x29, 0x50e, if s == 0x27 { 0x39 } else if optisch() { 0 } else { 10 }); }
 }
 /// waarschuwing voor bewogen beelden bij half indrukken; geeft terug of ze er staat
 #[no_mangle]

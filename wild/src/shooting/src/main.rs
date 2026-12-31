@@ -12,6 +12,8 @@ mod lijnen;
 mod scherm;
 mod keus;
 mod indeling;
+#[macro_use]
 mod menu;
+mod menu15;
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }

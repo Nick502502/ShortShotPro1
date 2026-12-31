@@ -8,10 +8,10 @@ const LINKS: i32 = 20; const RECHTS: i32 = 620; const STROOK: i32 = 427;
 const X_DIAF: i32 = 160; const X_ISO: i32 = 262;          // Large, links: vaste plaatsen, dan springt er niets
 const GAT: i32 = 26;          // tussen twee woorden bovenaan
 // tekens
-const EEN: u8 = 14; const F: u8 = 15; const W_ISO: u8 = 16; const SPATIE: u8 = 17; const AUTO: u8 = 18; const PLUS: u8 = 19; const MIN: u8 = 20; const GROTE_F: u8 = 13; const STREEP: u8 = 21; const BULB: u8 = 22; const PUNT: u8 = 23;
+const EEN: u8 = 14; const F: u8 = 15; const W_ISO: u8 = 16; const SPATIE: u8 = 17; const AUTO: u8 = 18; const PLUS: u8 = 19; const MIN: u8 = 20; const GROTE_F: u8 = 13; const STREEP: u8 = 21; const BULB: u8 = 22; const PUNT: u8 = 23; const LETTER_A: u8 = 24;
 /// (beeld, breedte van het beeld, stap in honderdsten van een punt) bij 38 punten; 0-13 zijn de cijfers van de strook
-static TEKEN: [(u16, u8, u16); 24] = [(1684, 28, 2204), (1685, 28, 2204), (1686, 28, 2204), (1687, 28, 2204), (1688, 28, 2204), (1689, 28, 2204), (1691, 28, 2204), (1695, 28, 2204), (1712, 28, 2204), (1713, 28, 2204),
-    (679, 28, 1433), (647, 28, 897), (675, 28, 897), (681, 28, 2149), (1273, 40, 3935), (676, 40, 3070), (1271, 76, 6196), (0, 0, 900), (1234, 84, 8252), (1275, 28, 2204), (1278, 28, 2204), (1226, 34, 2827), (1191, 100, 8600), (2033, 16, 1600)];
+static TEKEN: [(u16, u8, u16); 25] = [(1684, 28, 2204), (1685, 28, 2204), (1686, 28, 2204), (1687, 28, 2204), (1688, 28, 2204), (1689, 28, 2204), (1691, 28, 2204), (1695, 28, 2204), (1712, 28, 2204), (1713, 28, 2204),
+    (679, 28, 1433), (647, 28, 897), (675, 28, 897), (681, 28, 2149), (1273, 40, 3935), (676, 40, 3070), (1271, 76, 6196), (0, 0, 900), (1234, 84, 8252), (1275, 28, 2204), (1278, 28, 2204), (1226, 34, 2827), (1191, 100, 8600), (2033, 16, 1600), (1234, 30, 2590)];          // met deel 128 staat op 1234 een A in de plaats van 'Auto' (module.py)
 pub const RECHTE_SCHAAL: u32 = 1228; pub const RECHTE_WIJZER: u32 = 1232;
 #[derive(Clone, Copy)]
 pub struct Tekst { c: [u8; 12], n: usize }
@@ -19,18 +19,18 @@ impl Tekst {
     const fn leeg() -> Tekst { Tekst { c: [0; 12], n: 0 } }
     fn bij(&mut self, c: u8) { if self.n < 12 { self.c[self.n] = c; self.n += 1; } }
     fn getal(&mut self, v: u32) { let mut m = 1; while v / m >= 10 { m *= 10; } while m > 0 { self.bij((v / m % 10) as u8); m /= 10; } }
-    fn breed(&self) -> i32 { let mut b = 0; for i in 0..self.n { b += TEKEN[self.c[i] as usize % 24].2 as i32; } b }
+    fn breed(&self) -> i32 { let mut b = 0; for i in 0..self.n { b += TEKEN[self.c[i] as usize % 25].2 as i32; } b }
     /// verkleind tot teller/noemer van 38 punten; y = bovenkant van het beeld
     unsafe fn op_maat(&self, mut x: i32, y: i32, teller: i32, noemer: i32) {
         for i in 0..self.n {
-            let t = &TEKEN[self.c[i] as usize % 24]; if t.0 != 0 { beeld_maat(rond(x) - 1, y, (t.1 as i32 * teller + noemer / 2) / noemer, 48 * teller / noemer, 0xff00_0000 | t.0 as u32) }
+            let t = &TEKEN[self.c[i] as usize % 25]; if t.0 != 0 { beeld_maat(rond(x) - 1, y, (t.1 as i32 * teller + noemer / 2) / noemer, 48 * teller / noemer, 0xff00_0000 | t.0 as u32) }
             x += t.2 as i32 * teller / noemer;
         }
     }
     /// x in honderdsten; y = bovenkant van een beeld van 48 hoog
     unsafe fn teken(&self, mut x: i32, klein: bool) {
         for i in 0..self.n {
-            let t = &TEKEN[self.c[i] as usize % 24];
+            let t = &TEKEN[self.c[i] as usize % 25];
             if t.0 != 0 { let n = t.0 as u32; if klein { beeld_maat(rond(x) - 1, 437, t.1 as i32 * 3 / 4, 36, 0xff00_0000 | n) } else { beeld(rond(x) - 1, 432, n) } }
             x += if klein { t.2 as i32 * 3 / 4 } else { t.2 as i32 };
         }
@@ -60,6 +60,7 @@ static ISO_W: [u16; 29] = [0, 1, 1, 1, 1, 0, 0, 100, 0, 200, 250, 320, 400, 500,
 unsafe fn t_iso(s: u32) -> Tekst {
     let mut r = Tekst::leeg(); let gemeten = if iso_auto() && s == 0x22 { r16(meting(0x13c)) } else { 0 };
     let i = r32(0x128b614) as usize; let w = if gemeten != 0 { gemeten } else if i < 29 { ISO_W[i] as u32 } else { 0 }; if w == 0 { return r; }
+    if deel(128) && gemeten == 0 && iso_auto() { let g = match inst(0x124) { 1 => 400, 2 => 800, 3 => 1600, 4 => 3200, 0x1c => 6400, _ => 0 }; if g != 0 { r.bij(W_ISO); r.bij(SPATIE); r.bij(LETTER_A); r.getal(g); return r; } }          // bovengrens van AUTO ISO, zoals op de X-E5
     r.bij(W_ISO); r.bij(SPATIE); if w == 1 { r.bij(AUTO); } else { r.getal(w); } r
 }
 /// begin van sluitertijd, diafragma, ISO en de punten ertussen, in honderdsten; -1 = niet
@@ -74,11 +75,13 @@ unsafe fn plan(s: u32, t: Vak, d: Vak) -> Plan {
         for i in 0..3 { if p.t[i].n > 0 { if np > 0 { p.punt[np - 1] = x - gat / 2 - maat(800); } p.x[i] = x; x += maat(p.t[i].breed()) + gat; np += 1; } }
         p.eind = x - gat;
     } else {
-        let x = [LINKS * 100, maat((X_DIAF - LINKS) * 100) + LINKS * 100, maat((if p.t[1].n == 0 && kaal() { 178 } else { X_ISO } - LINKS) * 100) + LINKS * 100];
+        let x = [LINKS * 100, maat((X_DIAF - LINKS) * 100) + LINKS * 100, maat((if p.t[1].n == 0 && kaal() { 178 } else { X_ISO - krap() } - LINKS) * 100) + LINKS * 100];
         for i in 0..3 { if p.t[i].n > 0 { p.x[i] = x[i]; } }
     }
     p
 }
+/// ISO A6400 is even breed als ISO 25600: met de letter van de stand aan schuiven ISO en letter elk 8 punten uit elkaar
+unsafe fn krap() -> i32 { if deel(128) && aan(LETTER) && !aan(MIDDEN) && !aan(KLEIN) { 8 } else { 0 } }
 fn verf(v: Vak) -> u32 { match v.kleur { 1 => 10, 2 => 65, 3 | 4 => 50, _ => 10 } }
 /// sluitertijd en diafragma; geeft de plaats van de pijltjes naast de sluitertijd
 pub unsafe fn waarden(s: u32, t: Vak, d: Vak) -> Option<(i32, i32)> {
@@ -99,8 +102,14 @@ pub unsafe fn ev() -> (i32, i32, bool) { if aan(MIDDEN) { (LINKS, if dubbel() { 
 /// Sluitertijd, diafragma en ISO staan gecentreerd op een vast punt, het getal van de belichting begint op S_EV (14:21, schets balk.png). De balk loopt van 427 tot 480;
 /// de hoofdletters staan in het midden, met een gezamenlijke basislijn op 465. Maat: 38 x 5/6 = 32 voor de waarden, 38 x 5/8 = 24 voor de belichting.
 const S_EV: i32 = 20; pub const M_TIJD: i32 = 186; pub const M_DIAF: i32 = 320; pub const M_ISO: i32 = 464;
+/// Maat van de onderbalk van STANDARD: [deel van 48 voor de waarden, bovenkant, deel van 48 voor de belichting, bovenkant, deel van 16 voor de batterij en de optische zoeker]. De hoofdletters blijven in het midden van de balk.
+/// 0 = wild-14 (32 punten), 1 = 28 punten (wild-15), 2 = 26 punten
+static MATEN: [[i32; 5]; 3] = [[40, 435, 30, 443, 16], [35, 438, 26, 445, 14], [33, 438, 24, 445, 13]];
+unsafe fn maat(i: usize) -> i32 { let k = if deel(1024) { match keus(S_MAAT) { 1 => 2, 2 => 0, _ => 1 } } else { 0 }; core::ptr::read_volatile(&MATEN[k][i]) }
+/// verkleining van de batterij en van de balk in de optische zoeker, in zestienden
+pub unsafe fn klein16() -> i32 { maat(4) }
 /// tekst van STANDARD gecentreerd op `m`; geeft begin en einde in beeldpunten
-unsafe fn midden(r: &Tekst, m: i32) -> (i32, i32) { let b = r.breed() * 5 / 6; let x = m * 100 - b / 2; r.op_maat(x, 435, 5, 6); (rond(x), rond(x + b)) }
+unsafe fn midden(r: &Tekst, m: i32) -> (i32, i32) { let k = maat(0); let b = r.breed() * k / 48; let x = m * 100 - b / 2; r.op_maat(x, maat(1), k, 48); (rond(x), rond(x + b)) }
 pub unsafe fn std_waarden(t: Vak, d: Vak) -> Option<(i32, i32)> {
     let vorige = laag(0xd); rand(true); let mut uit = None;
     if t.toon != Toon::Niet { let r = t_tijd(t); stijl_deel(verf(t), true); let (a, b) = midden(&r, M_TIJD); if t.toon == Toon::Waarde { uit = Some((a - 20, b + 1)); } }
@@ -114,12 +123,12 @@ pub unsafe fn std_ev(ev: Option<i32>, einde: bool) {
     match ev { None => r.bij(STREEP), Some(0) => r.bij(0), Some(v) => { let a = v.unsigned_abs(); r.bij(if v > 0 { PLUS } else { MIN }); r.getal(a / 3); r.bij(12); r.bij([0, 3, 7][a as usize % 3]); } }
     let vorige = laag(0xd); rand(true);
     if !optisch() {
-        stijl_deel(if einde { 65 } else { 10 }, true); r.op_maat(S_EV * 100, 443, 5, 8);
+        stijl_deel(if einde { 65 } else { 10 }, true); r.op_maat(S_EV * 100, maat(3), maat(2), 48);
     } else {
-        stijl(if einde { 65 } else { 2 }); let kleur = if einde { 6 } else { 7 }; let mut x = 20;          // cijfers van de optische zoeker; + en - als vlakjes
+        stijl(if einde { 65 } else { 2 }); let kleur = if einde { 6 } else { 7 }; let k = klein16(); let mut x = 20 * 16; let c16 = |x: i32, n: u32| if k == 16 { beeld(x / 16, 456, n) } else { beeld_maat((x + 8) / 16, 468 - (12 * k + 8) / 16, (breedte(n) * k + 8) / 16, (hoogte(n) * k + 8) / 16, 0xff00_0000 | n) };          // cijfers van de optische zoeker; + en - als vlakjes
         for i in 0..r.n { let c = r.c[i]; match c {
-            0..=9 => { beeld(x, 456, 0x6b3 + c as u32); x += 20; } 12 => { beeld(x, 456, 0x6be); x += 8; }
-            PLUS | MIN | STREEP => { vlak(x + 4, 467, x + 14, 468, 0xd, kleur, 0xff); if c == PLUS { vlak(x + 8, 462, x + 9, 473, 0xd, kleur, 0xff); } x += 18; } _ => {} } }
+            0..=9 => { c16(x, 0x6b3 + c as u32); x += 20 * k; } 12 => { c16(x, 0x6be); x += 8 * k; }
+            PLUS | MIN | STREEP => { let q = x / 16; let w = 10 * k / 16; vlak(q + 4, 467, q + 4 + w, 468, 0xd, kleur, 0xff); if c == PLUS { let m = q + 3 + w / 2; vlak(m, 467 - w / 2, m + 1, 468 + w / 2, 0xd, kleur, 0xff); } x += 18 * k; } _ => {} } }
     }
     rand(false); laag(vorige);
 }
@@ -167,7 +176,7 @@ pub unsafe fn schaal_y() -> i32 { if afstand_aan() { 336 } else { 382 } }
 pub unsafe fn plek(e: u32) -> Option<(i32, i32, i32, i32)> {
     let p = |x, y| Some((x, y, 0, 0));
     match e {
-        0 => if !aan(LETTER) { None } else if aan(MIDDEN) { Some((if nat(METING) { 38 } else { 4 }, 443, 40, 32)) } else { p(424, 432) },
+        0 => if !aan(LETTER) { None } else if aan(MIDDEN) { Some((if nat(METING) { 38 } else { 4 }, 443, 40, 32)) } else { p(424 + krap(), 432) },
         0x19 => if aan(MIDDEN) { Some((LINKS - 3, 445, 30, 36)) } else { p(480, 432) },
         0x26 => { let (x, y) = batterij(); p(x, y) }
         0x23 | 0x24 | 0x25 => p(boven(e), 1),

@@ -2,10 +2,11 @@
 //! de camera bewaart dat blok zelf (0x9caf14, 0xc0 bytes). Geen kaart nodig. De vinkjes van DISP. CUSTOM SETTING zelf blijven de bits van Fujifilm: 0 = tonen.
 use crate::basis::*;
 use core::ptr::{addr_of, read_volatile, write_volatile};
-/// welke delen van deze module aan staan (module.py vult dit in): 1 CUSTOM instelbaar, 2 balk weg in STANDARD, 4 level en batterij in STANDARD, 8 standletter weg in STANDARD
+/// welke delen van deze module aan staan (module.py vult dit in): 1 CUSTOM instelbaar, 2 balk weg in STANDARD, 4 level en batterij in STANDARD, 8 standletter weg in STANDARD;
+/// custom15: 16 balk doorzichtig met waterpas, 32 scherptebalkje enkel in de optische zoeker en begint Off, 64 sluitertijd altijd, 128 ISO A+bovengrens, 256 MF weg in STANDARD, 512 batterij bij half indrukken, 1024 letters van STANDARD kleiner, 2048 instellijst per weergave
 #[no_mangle]
 #[link_section = ".ingang.adressen"]
-static DELEN: u32 = 15;
+static DELEN: u32 = 4095;
 pub unsafe fn deel(n: u32) -> bool { read_volatile(addr_of!(DELEN)) & n != 0 }
 
 const BLOK: u32 = 0x9caf04; const MERK: u32 = 0xb0; const WAARDE: u32 = 0xb4; const TEKEN: u32 = 0x3134_4343;          // 'CC41'
@@ -13,12 +14,15 @@ const BLOK: u32 = 0x9caf04; const MERK: u32 = 0xb0; const WAARDE: u32 = 0xb4; co
 pub type Bit = (u32, u32);
 pub const S_LEVEL: Bit = (0, 1); pub const S_BAT: Bit = (1, 1); pub const TIJD: Bit = (2, 1); pub const DIAF: Bit = (3, 1); pub const ISO: Bit = (4, 1); pub const MIDDEN: Bit = (5, 1); pub const KLEIN: Bit = (6, 1);
 pub const EV: Bit = (7, 1); pub const SCHAAL: Bit = (8, 2); pub const LETTER: Bit = (10, 1); pub const KWAL: Bit = (11, 1); pub const H_GROOT: Bit = (12, 1); pub const H_PLAATS: Bit = (13, 2); pub const BOVEN: Bit = (15, 1);
-pub const KADER: Bit = (17, 1); pub const DRIVE: Bit = (18, 1); pub const MF: Bit = (19, 1); pub const O_AFSTAND: Bit = (20, 3); pub const O_HULP: Bit = (23, 1); pub const S_SCHAAL: Bit = (24, 1);          // bit 16 was de donkere strook bovenaan (gewoon weg)
+pub const KADER: Bit = (17, 1); pub const DRIVE: Bit = (18, 1); pub const MF: Bit = (19, 1); pub const O_AFSTAND: Bit = (20, 3); pub const O_HULP: Bit = (23, 1); pub const S_SCHAAL: Bit = (24, 1); /// OVF focus aid van wild-15: een nieuwe plaats, want op bit 23 bewaarde wild-14 bij iedereen On, ook zonder dat iemand dat koos
+pub const O_HULP15: Bit = (25, 1); /// letters van de onderbalk van STANDARD: 0 Medium (28, ook voor wie van wild-14 komt), 1 Small (26), 2 Large (32)
+pub const LENSNAAM: Bit = (16, 1); pub const S_MAAT: Bit = (26, 2);          // bit 16 was de donkere strook bovenaan (gewoon weg)
 const fn z(b: Bit, v: u32) -> u32 { v << b.0 }
 /// indeling waarmee CUSTOM begint en die Reset teruggeeft: Full, de plaatsen van nu
 pub const BEGIN: u32 = z(S_BAT, 1) | z(TIJD, 1) | z(DIAF, 1) | z(ISO, 1) | z(EV, 1) | z(SCHAAL, 1) | z(KWAL, 1) | z(KADER, 1) | z(DRIVE, 1) | z(MF, 1) | z(O_HULP, 1);
 /// wat niet bij de indeling van CUSTOM hoort: STANDARD en de optische zoeker
-pub const APART: u32 = z(S_SCHAAL, 1) | z(S_LEVEL, 1) | z(S_BAT, 1) | z(O_AFSTAND, 7) | z(O_HULP, 1);
+pub const APART: u32 = z(S_SCHAAL, 1) | z(S_LEVEL, 1) | z(S_BAT, 1) | z(O_AFSTAND, 7) | z(O_HULP, 1) | z(O_HULP15, 1) | z(S_MAAT, 3) | z(LENSNAAM, 1);
+pub unsafe fn hulp_plek() -> Bit { if deel(32) { O_HULP15 } else { O_HULP } }
 /// de drie indelingen: ons woord (zonder APART) en de vinkjes van Fujifilm die aan staan (bit i = NAT[i])
 pub static INDELING: [[u32; 2]; 3] = [[BEGIN & !APART, 0x3fff],
     [z(TIJD, 1) | z(DIAF, 1) | z(ISO, 1) | z(MIDDEN, 1) | z(KLEIN, 1) | z(EV, 1) | z(H_PLAATS, 2) | z(BOVEN, 1) | z(KADER, 1) | z(DRIVE, 1) | z(MF, 1), 1 << N_FILM | 1 << BEELDEN | 1 << BATTERIJ | 1 << HIST | 1 << FLITS],
@@ -46,7 +50,7 @@ pub unsafe fn bewaar(v: u32) {
 /// twee keuzes van module ovf14; enkel als zijn module erin zit
 const OVF: u32 = 0x8ebc00;
 pub unsafe fn ovf_er() -> bool { r32(OVF) == 0x4649_564f }
-pub unsafe fn zoeker(v: u32) { if ovf_er() { let zet = |a: u32, n: u32| if r8(a) != n { write_volatile(a as *mut u8, n as u8) }; zet(OVF + 4, uit(v, O_AFSTAND)); zet(OVF + 5, uit(v, O_HULP)); } }
+pub unsafe fn zoeker(v: u32) { if ovf_er() { let zet = |a: u32, n: u32| if r8(a) != n { write_volatile(a as *mut u8, n as u8) }; zet(OVF + 4, uit(v, O_AFSTAND)); /* byte 6: niet op lcd en EVF */ zet(OVF + 5, uit(v, hulp_plek())); if deel(32) { zet(OVF + 6, 0); } } }
 /// CUSTOM op het lcd of in de elektronische zoeker, met onze instelbare indeling
 pub unsafe fn nieuw() -> bool { deel(1) && custom() }
 pub unsafe fn standaard() -> bool { weergave() == 0 && toestand(0x3470) == 3 }
